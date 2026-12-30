@@ -27,6 +27,8 @@ namespace Alo
     {
         public const string CreateArgument = "--criar-microfone", RemoveArgument = "--remover-microfone", UninstallArgument = "--desinstalar";
         const string MicName = "Microfone Alô";
+        // Ícones do próprio Windows: o de microfone e o de cabos, que é o de toda entrada Line In.
+        const string MicIcon = @"%windir%\system32\mmres.dll,-3014", LineIcon = @"%windir%\system32\mmres.dll,-3012";
         const string Clsid = "{B4AFAD2A-6E3B-4225-9C1C-975A4AA91E62}";
         const string ComKey = @"SOFTWARE\Classes\CLSID\" + Clsid;
         const string EffectKey = @"SOFTWARE\Classes\AudioEngine\AudioProcessingObjects\" + Clsid;
@@ -45,13 +47,14 @@ namespace Alo
         static readonly PropertyKey EffectsOff = new PropertyKey("1da5d803-d492-4edd-8c23-e0c0ffee7f0e", 5);
         static readonly PropertyKey Category = new PropertyKey("1da5d803-d492-4edd-8c23-e0c0ffee7f0e", 8);
         static readonly PropertyKey DeviceName = new PropertyKey("a45c254e-df1c-4efd-8020-67d146a850e0", 2);
+        static readonly PropertyKey DeviceIcon = new PropertyKey("259abffc-50a7-47ce-af08-68c9a7d73366", 12);
         static readonly PropertyKey Interface = new PropertyKey("233164c8-1b2c-4c7d-bc68-b671687a2567", 1);
         static readonly PropertyKey DeviceInstance = new PropertyKey("b3f8fa53-0004-438e-9003-51a46e139bfc", 2);
         static readonly PropertyKey AllowExclusive = new PropertyKey("b3f8fa53-0004-438e-9003-51a46e139bfc", 3);
         static readonly PropertyKey ExclusivePriority = new PropertyKey("b3f8fa53-0004-438e-9003-51a46e139bfc", 4);
         /// <summary>Tudo o que muda na entrada: propriedades de efeito e da própria entrada.</summary>
         static readonly PropertyKey[] ChangedEffects = { EffectFor, Effect, EffectModes, EffectsOff };
-        static readonly PropertyKey[] ChangedProperties = { AllowExclusive, ExclusivePriority, DeviceName };
+        static readonly PropertyKey[] ChangedProperties = { AllowExclusive, ExclusivePriority, DeviceName, DeviceIcon };
 
         static string Folder { get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "Alo"); } }
         static string Component { get { return Path.Combine(Folder, "AloMic.dll"); } }
@@ -73,6 +76,21 @@ namespace Alo
             catch (IOException) { return null; }
             catch (UnauthorizedAccessException) { return null; }
             catch (System.Security.SecurityException) { return null; }
+        }
+
+        /// <summary>
+        /// Troca o ícone de cabos pelo de microfone em quem criou o microfone até a versão 1.2. Não precisa de administrador.
+        /// Se a pessoa escolheu outro ícone, fica o dela.
+        /// </summary>
+        public static void FixIcon(string id)
+        {
+            try
+            {
+                using (RegistryKey p = Registry.LocalMachine.OpenSubKey(CaptureKey + "\\" + id.Substring(id.LastIndexOf('{')) + @"\Properties"))
+                    if (p == null || !LineIcon.Equals(p.GetValue(DeviceIcon.Name) as string, StringComparison.OrdinalIgnoreCase)) return;
+                Set((IPolicyConfig)new PolicyConfig(), id, false, DeviceIcon, MicIcon);
+            }
+            catch (Exception) { }                               // é só aparência: o microfone funciona igual
         }
 
         static string checkedFile;
@@ -263,7 +281,7 @@ namespace Alo
             using (RegistryKey k = Registry.LocalMachine.CreateSubKey(UninstallKey))
             {
                 k.SetValue("DisplayName", "Alô (microfone do celular)");
-                k.SetValue("DisplayVersion", Assembly.GetExecutingAssembly().GetName().Version.ToString(2));
+                k.SetValue("DisplayVersion", Assembly.GetExecutingAssembly().GetName().Version.ToString(3));
                 k.SetValue("Publisher", "Alô");
                 k.SetValue("DisplayIcon", Uninstaller);
                 k.SetValue("InstallLocation", Folder);
@@ -325,7 +343,7 @@ namespace Alo
             Devices.Check(Set(policy, mic.Id, true, EffectsOff, 0));
             // Em modo exclusivo o programa falaria direto com o conector vazio: só o modo normal vale.
             Log("exclusivo " + Set(policy, mic.Id, false, AllowExclusive, 0) + " " + Set(policy, mic.Id, false, ExclusivePriority, 0));
-            Log("nome " + Set(policy, mic.Id, false, DeviceName, MicName));
+            Log("nome " + Set(policy, mic.Id, false, DeviceName, MicName) + " ícone " + Set(policy, mic.Id, false, DeviceIcon, MicIcon));
             Log("formato " + SetFormat(policy, mic.Id));
         }
 
@@ -368,7 +386,11 @@ namespace Alo
             {
                 foreach (PropertyKey key in ChangedEffects) ok &= Set(policy, e.Id, true, key, notes.GetValue(key.Name)) >= 0;
                 foreach (PropertyKey key in ChangedProperties)
-                    ok &= Set(policy, e.Id, false, key, notes.GetValue(key.Name) ?? (key.Id == DeviceName.Id ? "Line In" : null)) >= 0;
+                {
+                    // Nome e ícone não podem ficar vazios (e até a versão 1.2 o ícone não era anotado).
+                    string usual = key.Equals(DeviceName) ? "Line In" : key.Equals(DeviceIcon) ? LineIcon : null;
+                    ok &= Set(policy, e.Id, false, key, notes.GetValue(key.Name) ?? usual) >= 0;
+                }
             }
             Log("formato original " + policy.ResetDeviceFormat(e.Id));
             Log("entrada " + e.Id + " devolvida: " + ok);

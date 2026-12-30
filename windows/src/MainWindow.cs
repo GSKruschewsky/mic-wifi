@@ -97,6 +97,7 @@ namespace Alo
 
             mic = new MicOut(buffer);
             mic.Endpoint = MicSetup.Find();
+            if (mic.Endpoint != null) MicSetup.FixIcon(mic.Endpoint);
             unsupported = mic.Endpoint == null && !MicSetup.Supported;
             nextCheck = Clock.Ms + 5000;
             link = new Link(settings.Id, Environment.MachineName, settings.LastPhone, buffer.Push);
