@@ -5,7 +5,7 @@ enxergam o **Microfone Alô** como qualquer outro. Sem cabo, sem cadastro, sem d
 
 ![O Alô no Windows: criar o microfone, no ar e mudo](imagens/janelas.png)
 
-**Baixar:** [no site](https://gskruschewsky.github.io/mic-wifi/), com o passo a passo, ou direto: [Alo.exe](https://github.com/GSKruschewsky/mic-wifi/releases/latest/download/Alo.exe) para Windows, [Alo.apk](https://github.com/GSKruschewsky/mic-wifi/releases/latest/download/Alo.apk) para Android
+**Baixar:** [no site](https://alomic.app), com o passo a passo, ou direto: [Alo.exe](https://github.com/GSKruschewsky/mic-wifi/releases/latest/download/Alo.exe) para Windows, [Alo.apk](https://github.com/GSKruschewsky/mic-wifi/releases/latest/download/Alo.apk) para Android
 
 ## Do que precisa
 
@@ -114,7 +114,7 @@ Para lançar uma versão, publique os dois arquivos com estes mesmos nomes; o si
 | `pronto` | os dois apps, prontos para usar |
 | `windows`, `android` | código de cada app |
 | `windows\microfone` | código do componente do microfone, em C++ |
-| `docs` | o [site](https://gskruschewsky.github.io/mic-wifi/), publicado pelo GitHub Pages a cada envio para o `main`; `abrir-site.cmd` abre uma cópia na rede de casa, para testar (precisa de Python) |
+| `docs` | o [site](https://alomic.app), publicado pelo GitHub Pages a cada envio para o `main`; `abrir-site.cmd` abre uma cópia na rede de casa, para testar (precisa de Python) |
 | `testes` | testes do som e da conversa entre os apps |
 
 O `AloMic.dll` leva um pedaço da biblioteca do compilador MinGW‑w64; os avisos estão em
