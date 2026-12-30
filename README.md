@@ -3,7 +3,7 @@
 App para Android e Windows que faz do celular um microfone de verdade no computador: Discord, jogos e chamadas
 enxergam o **Microfone Alô** como qualquer outro. Sem cabo, sem cadastro, sem driver de terceiros.
 
-![O Alô no Windows: criar o microfone, procurar o celular e no ar](imagens/janelas.png)
+![O Alô no Windows: criar o microfone, no ar e mudo](imagens/janelas.png)
 
 **Baixar:** [Alo.exe](../../raw/HEAD/pronto/Alo.exe) para Windows, [Alo.apk](../../raw/HEAD/pronto/Alo.apk) para Android
 
@@ -41,6 +41,10 @@ Com o microfone ligado, pode apagar a tela ou trocar de app: a voz continua.
 Para desligar, toque de novo no microfone, use a notificação ou tire o Alô da lista de apps recentes.
 
 Nada sai na caixa de som do PC: a voz vai só para o programa que estiver usando o microfone.
+
+**Mudo:** com o microfone ligado, clique em **Silenciar**, no PC ou no celular. Os dois mudam juntos, e dá para voltar a falar
+por qualquer um. Na janela do PC, **Criar atalho de teclado** escolhe um atalho que funciona até com o jogo aberto;
+um som curto avisa que mudou. No mudo, nenhuma voz sai do celular.
 
 ## Se não funcionar
 

@@ -29,6 +29,11 @@
     <string name="reconnecting">Reconectando…</string>
     <string name="reconnecting_detail">A voz volta sozinha quando o PC responder.</string>
     <string name="tap_to_stop">Toque no microfone para desligar</string>
+    <string name="mute">Silenciar</string>
+    <string name="unmute">Voltar a falar</string>
+    <string name="muted">Mudo</string>
+    <string name="muted_detail">%1$s não está ouvindo você.</string>
+    <string name="muted_reconnecting">Você vai continuar no mudo quando o PC responder.</string>
     <string name="denied">Microfone sem permissão</string>
     <string name="denied_detail">Permita o microfone nas configurações do Alô.</string>
     <string name="open_settings">Abrir configurações</string>

@@ -28,11 +28,11 @@ namespace Alo
         readonly DispatcherTimer timer;
 
         readonly TextBlock title, subtitle;
-        readonly Button retry, create, addressLink;
-        readonly FrameworkElement addressRow;
+        readonly Button retry, create, addressLink, mute, shortcutLink;
+        readonly FrameworkElement addressRow, mutePanel;
         readonly TextBox addressBox;
 
-        bool onAir, typing;
+        bool onAir, typing, shownMuted;
         long searchingSince = Clock.Ms;
 
         // O microfone no Windows: existe, falta criar, está sendo criado ou não deu.
@@ -40,11 +40,17 @@ namespace Alo
         SetupResult lastSetup = SetupResult.Ok;
         long nextCheck;
 
+        // Atalho de teclado do mudo
+        const int MuteHotkey = 1;
+        HwndSource source;
+        bool choosing, taken;           // esperando a pessoa apertar as teclas; outro programa já usa este atalho
+        string shortcutHint;
+
         public MainWindow()
         {
             Title = "Alô";
             Width = 360;
-            Height = 470;
+            Height = 486;
             ResizeMode = ResizeMode.CanMinimize;
             WindowStyle = WindowStyle.None;
             WindowStartupLocation = WindowStartupLocation.CenterScreen;
@@ -70,6 +76,9 @@ namespace Alo
             addressLink = Find<Button>(ui, "AddressLink");
             addressRow = Find<FrameworkElement>(ui, "AddressRow");
             addressBox = Find<TextBox>(ui, "AddressBox");
+            mutePanel = Find<FrameworkElement>(ui, "MutePanel");
+            mute = Find<Button>(ui, "MuteButton");
+            shortcutLink = Find<Button>(ui, "ShortcutLink");
 
             orb = new OrbView(() => buffer.Level);
             Find<Border>(ui, "OrbPlace").Child = orb;
@@ -80,6 +89,10 @@ namespace Alo
             create.Click += delegate { CreateMic(); };
             addressLink.Click += delegate { typing = true; Refresh(); addressBox.Focus(); };
             Find<Button>(ui, "AddressButton").Click += delegate { ConnectToTyped(); };
+            mute.Click += delegate { SetMute(!shownMuted); };   // faz o que está escrito no botão
+            shortcutLink.Click += delegate { ChooseShortcut(!choosing); };
+            PreviewKeyDown += OnShortcutKey;
+            Deactivated += delegate { ChooseShortcut(false); };
             addressBox.KeyDown += delegate(object s, KeyEventArgs e) { if (e.Key == Key.Enter) ConnectToTyped(); };
 
             mic = new MicOut(buffer);
@@ -98,11 +111,12 @@ namespace Alo
         void Refresh()
         {
             LinkState state = link.Current;
-            bool live = link.Live;
+            bool muted = link.Muted, live = link.Live && !muted;
             string phone = link.PhoneName.Length > 0 ? link.PhoneName : "celular";
             CheckMic();
             bool missing = mic.Endpoint == null;
             mic.Active = state == LinkState.Connected && !missing;
+            mic.Silent = muted;
             if (state != LinkState.Searching) { searchingSince = Clock.Ms; typing = false; }
 
             string head, detail;
@@ -141,6 +155,11 @@ namespace Alo
                     detail = "Abra o Alô no celular, na mesma rede Wi‑Fi.";
                     break;
             }
+            if (muted && !missing)
+            {
+                head = "Mudo";
+                detail = "Ninguém está ouvindo você.";
+            }
             Set(title, head);
             Set(subtitle, detail);
 
@@ -150,8 +169,17 @@ namespace Alo
             Show(addressLink, stuck && !typing);
             Show(addressRow, !missing && state == LinkState.Searching && typing);
             live &= !missing;
+            bool canMute = !missing && link.MicOn;
+            if (!canMute) ChooseShortcut(false);
+            Show(mutePanel, canMute);
+            if (canMute)
+            {
+                shownMuted = muted;
+                mute.Content = muted ? "Voltar a falar" : "Silenciar";
+                shortcutLink.Content = ShortcutText();
+            }
 
-            orb.Show(live ? OrbMode.Live : missing ? (creating ? OrbMode.Searching : OrbMode.Ready) : state == LinkState.Connected ? OrbMode.Ready : OrbMode.Searching);
+            orb.Show(live ? OrbMode.Live : muted && !missing ? OrbMode.Muted : missing ? (creating ? OrbMode.Searching : OrbMode.Ready) : state == LinkState.Connected ? OrbMode.Ready : OrbMode.Searching);
             if (live != onAir) { onAir = live; Paint(live ? Theme.Coral : Theme.Mist); }
 
             IPAddress last = link.LastPhone;
@@ -160,6 +188,74 @@ namespace Alo
                 settings.LastPhone = last;
                 settings.Save();
             }
+        }
+
+        void SetMute(bool on)
+        {
+            link.Muted = on;
+            Refresh();
+        }
+
+        string ShortcutText()
+        {
+            if (choosing) return shortcutHint;
+            if (settings.Mute == null) return "Criar atalho de teclado";
+            return taken ? settings.Mute.Label + " já está em uso. Trocar" : "Atalho: " + settings.Mute.Label;
+        }
+
+        /// <summary>Começa ou desiste de escolher o atalho. Enquanto escolhe, o atual fica solto para poder ser apertado.</summary>
+        void ChooseShortcut(bool on)
+        {
+            if (choosing == on) return;
+            choosing = on;
+            shortcutHint = settings.Mute == null ? "Aperte as teclas do atalho (Esc cancela)" : "Aperte as teclas (Esc cancela, Del tira)";
+            if (on) Shortcut.Unregister(source.Handle, MuteHotkey);
+            else UseShortcut();
+            Refresh();
+        }
+
+        void UseShortcut()
+        {
+            if (source == null) return;
+            Shortcut.Unregister(source.Handle, MuteHotkey);
+            taken = settings.Mute != null && !settings.Mute.Register(source.Handle, MuteHotkey);
+        }
+
+        void OnShortcutKey(object sender, KeyEventArgs e)
+        {
+            if (!choosing) return;
+            e.Handled = true;
+            Key key = e.Key == Key.System ? e.SystemKey : e.Key == Key.ImeProcessed ? e.ImeProcessedKey
+                    : e.Key == Key.DeadCharProcessed ? e.DeadCharProcessedKey : e.Key;
+            if (Shortcut.IsModifier(key)) return;
+            bool clear = key == Key.Delete && Keyboard.Modifiers == ModifierKeys.None;
+            if (key != Key.Escape)
+            {
+                Shortcut chosen = clear ? null : Shortcut.From(Keyboard.Modifiers, key);
+                if (chosen == null && !clear)
+                {
+                    shortcutHint = "Use com Ctrl ou Alt, ou uma tecla F1 a F11";
+                    Refresh();
+                    return;
+                }
+                settings.Mute = chosen;
+                settings.Save();
+            }
+            ChooseShortcut(false);
+        }
+
+        IntPtr OnMessage(IntPtr window, int message, IntPtr w, IntPtr l, ref bool handled)
+        {
+            if (message == Shortcut.Message && (int)w == MuteHotkey)
+            {
+                handled = true;
+                if (mic.Endpoint != null && link.MicOn)
+                {
+                    SetMute(!link.Muted);
+                    Tone.Play(link.Muted);
+                }
+            }
+            return IntPtr.Zero;
         }
 
         void MissingMic(out string head, out string detail)
@@ -263,6 +359,7 @@ namespace Alo
         void Shutdown()
         {
             timer.Stop();
+            choosing = false;
             link.Dispose();
             mic.Dispose();
         }
@@ -270,6 +367,9 @@ namespace Alo
         protected override void OnSourceInitialized(EventArgs e)
         {
             base.OnSourceInitialized(e);
+            source = (HwndSource)PresentationSource.FromVisual(this);
+            source.AddHook(OnMessage);
+            UseShortcut();
             int round = 2;                                   // cantos arredondados do Windows 11
             try { DwmSetWindowAttribute(new WindowInteropHelper(this).Handle, 33, ref round, 4); }
             catch (DllNotFoundException) { }

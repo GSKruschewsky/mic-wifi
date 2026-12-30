@@ -98,6 +98,10 @@
     <Button x:Name="RetryButton" Style="{StaticResource Primary}" Content="Pedir de novo" Visibility="Collapsed"/>
     <Button x:Name="CreateButton" Style="{StaticResource Primary}" Content="Criar microfone" Visibility="Collapsed"/>
     <Button x:Name="AddressLink" Style="{StaticResource Link}" Content="Não encontrou? Digite o IP do celular" Visibility="Collapsed"/>
+    <StackPanel x:Name="MutePanel" Visibility="Collapsed">
+      <Button x:Name="MuteButton" Style="{StaticResource Primary}" Content="Silenciar" HorizontalAlignment="Center"/>
+      <Button x:Name="ShortcutLink" Style="{StaticResource Link}" HorizontalAlignment="Center" Margin="0,2,0,0"/>
+    </StackPanel>
     <StackPanel x:Name="AddressRow" Orientation="Horizontal" Visibility="Collapsed">
       <Border Background="White" CornerRadius="11" Height="40" Width="176" Margin="0,0,8,0">
         <TextBox x:Name="AddressBox" BorderThickness="0" Background="Transparent" Foreground="#10282D" Padding="12,0"

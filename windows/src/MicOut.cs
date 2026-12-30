@@ -120,7 +120,7 @@ namespace Alo
         readonly JitterBuffer source;
         readonly Thread thread;
         readonly float[] block = new float[Block];
-        volatile bool closed, active, inUse, muted, taken;
+        volatile bool closed, active, inUse, muted, taken, silent;
         volatile string endpoint;
 
         public MicOut(JitterBuffer source)
@@ -139,6 +139,9 @@ namespace Alo
 
         /// <summary>Há celular conectado. Sem ele o app não ocupa o microfone, que fica mudo.</summary>
         public bool Active { set { active = value; } }
+
+        /// <summary>Mudo pelo botão do Alô: cala na hora, sem esperar o celular.</summary>
+        public bool Silent { set { silent = value; } }
 
         /// <summary>Outro usuário deste PC está com o Alô aberto e conectado.</summary>
         public bool Taken { get { return taken; } }
@@ -194,7 +197,7 @@ namespace Alo
                         for (int i = lead / Block + 1; i > 0 && mic.Sane && mic.Waiting < lead; i--)
                         {
                             source.Read(block, Block);
-                            if (muted) Array.Clear(block, 0, Block);
+                            if (muted || silent) Array.Clear(block, 0, Block);
                             mic.Write(block, Block);
                         }
                         discarded = now;

@@ -18,6 +18,7 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.IBinder;
+import android.os.SystemClock;
 import android.provider.Settings;
 import android.view.Gravity;
 import android.view.HapticFeedbackConstants;
@@ -37,7 +38,9 @@ public final class MainActivity extends Activity implements ServiceConnection {
     private OrbView orb;
     private LinearLayout root;
     private TextView title, detail, note;
-    private Button yes, no;
+    private Button yes, no, mute;
+    private boolean unmutes; // o que o botão de mudo faz agora, igual ao que está escrito nele
+    private long muteDrawn;
     private final ColorDrawable background = new ColorDrawable(OrbView.MIST);
     private ValueAnimator painting;
     private int painted = OrbView.MIST;
@@ -105,6 +108,8 @@ public final class MainActivity extends Activity implements ServiceConnection {
         boolean asking = state == Link.State.ASKING, blocked = denied && connected && !on;
 
         if (asking) text(getString(R.string.ask, computer), getString(R.string.ask_detail));
+        else if (connected && service.isMuted()) text(getString(R.string.muted), getString(R.string.muted_detail, computer));
+        else if (on && service.isMuted()) text(getString(R.string.reconnecting), getString(R.string.muted_reconnecting));
         else if (on && connected) text(getString(R.string.live), getString(R.string.live_detail, computer));
         else if (on) text(getString(R.string.reconnecting), getString(R.string.reconnecting_detail));
         else if (blocked) text(getString(R.string.denied), getString(R.string.denied_detail));
@@ -119,9 +124,17 @@ public final class MainActivity extends Activity implements ServiceConnection {
         note.setText(on ? getString(R.string.tap_to_stop)
             : !connected && !asking && ip != null ? getString(R.string.my_ip, ip) : "");
 
-        orb.show(on ? OrbView.Mode.LIVE : connected ? OrbView.Mode.READY : OrbView.Mode.SEARCHING);
+        boolean muted = on && service.isMuted();
+        orb.show(muted ? OrbView.Mode.MUTED : on ? OrbView.Mode.LIVE : connected ? OrbView.Mode.READY : OrbView.Mode.SEARCHING);
         orb.setContentDescription(getString(on ? R.string.turn_off : R.string.turn_on));
-        paint(on ? OrbView.CORAL : OrbView.MIST);
+        paint(on && !muted ? OrbView.CORAL : OrbView.MIST);
+
+        boolean canMute = on && !asking; // ocupa a linha dos outros dois botões
+        if (canMute != (mute.getVisibility() == View.VISIBLE) || muted != unmutes) muteDrawn = SystemClock.uptimeMillis();
+        unmutes = muted;
+        mute.setVisibility(canMute ? View.VISIBLE : View.GONE);
+        mute.setText(muted ? R.string.unmute : R.string.mute);
+        if (canMute) { yes.setVisibility(View.GONE); no.setVisibility(View.GONE); }
     }
 
     private void text(String head, String more) {
@@ -212,6 +225,12 @@ public final class MainActivity extends Activity implements ServiceConnection {
         left.setMarginEnd(dp(12));
         buttons.addView(no, left);
         buttons.addView(yes, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
+        mute = button(true);
+        mute.setOnClickListener(v -> {
+            // Um toque duplo no botão que estava aqui antes não vale para este
+            if (service != null && service.isOn() && SystemClock.uptimeMillis() - muteDrawn > 500) service.setMuted(!unmutes);
+        });
+        buttons.addView(mute, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
         LinearLayout.LayoutParams space = row();
         space.topMargin = dp(16);
         root.addView(buttons, space);

@@ -33,7 +33,8 @@ import java.util.Objects;
  * ligado, continua com a tela apagada (por isso a notificação fixa).
  */
 public final class MicService extends Service implements Link.Host {
-    private static final String ON = "app.alo.ON", OFF = "app.alo.OFF", CHANNEL = "no-ar";
+    private static final String ON = "app.alo.ON", OFF = "app.alo.OFF", MUTE = "app.alo.MUTE", UNMUTE = "app.alo.UNMUTE",
+        CHANNEL = "no-ar";
     private static final int NOTIFICATION = 1;
     private static final long GIVE_UP_MS = 120_000; // sem PC por 2 minutos, desliga o microfone
 
@@ -97,7 +98,9 @@ public final class MicService extends Service implements Link.Host {
     @Override public IBinder onBind(Intent intent) { return new Local(); }
 
     @Override public int onStartCommand(Intent intent, int flags, int startId) {
-        if (intent != null && ON.equals(intent.getAction())) begin();
+        String order = intent == null ? null : intent.getAction();
+        if (ON.equals(order)) begin();
+        else if (isOn() && (MUTE.equals(order) || UNMUTE.equals(order))) setMuted(MUTE.equals(order));
         else end();
         return START_NOT_STICKY;
     }
@@ -115,6 +118,7 @@ public final class MicService extends Service implements Link.Host {
 
     private void begin() {
         failed = false;
+        if (capture == null && link.isMuted()) link.setMuted(false); // ligar sempre começa falando
         try {
             if (Build.VERSION.SDK_INT >= 30)
                 startForeground(NOTIFICATION, notification(), ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE);
@@ -150,6 +154,13 @@ public final class MicService extends Service implements Link.Host {
 
     boolean isOn() { return capture != null; }
 
+    boolean isMuted() { return isOn() && link.isMuted(); }
+
+    void setMuted(boolean on) {
+        link.setMuted(on);
+        onLinkChanged();
+    }
+
     /** A última tentativa de ligar o microfone não deu certo. */
     boolean hasFailed() { return failed; }
 
@@ -184,15 +195,19 @@ public final class MicService extends Service implements Link.Host {
             new Intent(this, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP), PendingIntent.FLAG_IMMUTABLE);
         PendingIntent off = PendingIntent.getService(this, 1,
             new Intent(this, MicService.class).setAction(OFF), PendingIntent.FLAG_IMMUTABLE);
-        boolean connected = link.state() == Link.State.CONNECTED;
+        boolean connected = link.state() == Link.State.CONNECTED, muted = link.isMuted();
+        // O botão pede o que está escrito nele, não "o contrário": um toque atrasado nunca abre o microfone.
+        PendingIntent mute = PendingIntent.getService(this, 2,
+            new Intent(this, MicService.class).setAction(muted ? UNMUTE : MUTE), PendingIntent.FLAG_IMMUTABLE);
         Notification.Builder b = new Notification.Builder(this, CHANNEL)
             .setSmallIcon(R.drawable.ic_mic)
             .setColor(getColor(R.color.coral))
-            .setContentTitle(getString(R.string.live))
-            .setContentText(connected ? getString(R.string.live_detail, link.computer()) : getString(R.string.reconnecting))
+            .setContentTitle(getString(muted ? R.string.muted : R.string.live))
+            .setContentText(connected ? getString(muted ? R.string.muted_detail : R.string.live_detail, link.computer()) : getString(R.string.reconnecting))
             .setContentIntent(open)
             .setOngoing(true)
             .setCategory(Notification.CATEGORY_CALL)
+            .addAction(new Notification.Action.Builder(null, getString(muted ? R.string.unmute : R.string.mute), mute).build())
             .addAction(new Notification.Action.Builder(null, getString(R.string.turn_off), off).build());
         if (Build.VERSION.SDK_INT >= 31) b.setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE);
         return b.build();
@@ -255,7 +270,7 @@ public final class MicService extends Service implements Link.Host {
                 double sum = 0;
                 for (short v : frame) sum += (double) v * v;
                 double db = 10 * Math.log10(sum / frame.length / (32768.0 * 32768.0) + 1e-10);
-                float now = (float) Math.max(0, Math.min(1, (db + 52) / 40));
+                float now = link.isMuted() ? 0 : (float) Math.max(0, Math.min(1, (db + 52) / 40));
                 level = now > level ? now : level + (now - level) * 0.2f;
                 if (link.lostFor() > GIVE_UP_MS) return true;
             }
