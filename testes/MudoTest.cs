@@ -118,8 +118,13 @@ namespace Alo
         static void Agree(string what, bool muted)
         {
             Until(what, 4000, () => link.Muted == muted && phone == (muted ? "mudo" : "falando"));
-            Thread.Sleep(600);                      // e continua assim depois dos pacotes atrasados
-            if (link.Muted != muted || phone != (muted ? "mudo" : "falando")) Check(what + " (e ficou)", false);
+            // E continua assim depois dos pacotes atrasados. O PC não pode nem piscar; o celular pode passar por um
+            // pedido anterior enquanto o último, perdido na rede, não é repetido, mas tem que terminar certo.
+            for (var t = Stopwatch.StartNew(); t.ElapsedMilliseconds < 600; Thread.Sleep(5))
+                if (link.Muted != muted) { Check(what + " (o PC mudou sozinho em " + t.ElapsedMilliseconds + " ms)", false); break; }
+            var late = Stopwatch.StartNew();
+            if (!Wait(3000, () => phone == (muted ? "mudo" : "falando"))) Check(what + " (o celular ficou " + phone + ")", false);
+            else if (late.ElapsedMilliseconds > 20) Console.WriteLine("       o celular só acertou depois de mais " + late.ElapsedMilliseconds + " ms");
         }
 
         static void Quiet(string what)
