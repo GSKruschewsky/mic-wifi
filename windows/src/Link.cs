@@ -18,7 +18,7 @@ namespace Alo
     sealed class Link : IDisposable
     {
         public const int PhonePort = 48710;
-        const byte Discover = 1, Here = 2, Hello = 3, State = 4, Audio = 5, Bye = 6;
+        const byte Discover = 1, Here = 2, Hello = 3, State = 4, Audio = 5, Bye = 6, Mute = 7;
         const int HeaderSize = 5, AudioHeader = HeaderSize + 4;
         static readonly byte[] Magic = { (byte)'A', (byte)'L', (byte)'O', (byte)'1' };
 
@@ -38,6 +38,10 @@ namespace Alo
         string phoneName = "";
         IPAddress lastPhone;       // último que funcionou: é tentado direto, sem esperar a busca
         bool micOn, retry;
+        bool phoneMuted, phoneKnowsMute;   // o que o celular disse por último; um Alô antigo não conhece o mudo
+        bool? wantMute;                    // pedido daqui que o celular ainda não confirmou
+        byte muteOrder;                    // número do último pedido: sempre cresce, e o celular ignora os que chegam atrasados
+        long muteAsked, muteDone;
         long lastHeard, lastAudio, lastBusy, lastHello, lastDiscover, lastSweep, searchingSince;
 
         /// <summary>Chamado (em outra thread) sempre que uma conexão nova começa.</summary>
@@ -101,6 +105,73 @@ namespace Alo
             }
         }
 
+        /// <summary>O microfone do celular está ligado, com ou sem mudo.</summary>
+        public bool MicOn { get { lock (gate) return state == LinkState.Connected && micOn; } }
+
+        /// <summary>
+        /// A voz está calada, a pedido daqui ou do celular. Quem guarda o estado é o celular, mas um pedido daqui
+        /// já vale antes da confirmação (e fica valendo só aqui se o celular tiver um Alô antigo).
+        /// </summary>
+        public bool Muted
+        {
+            get { lock (gate) return state == LinkState.Connected && micOn && (wantMute ?? phoneMuted); }
+            set
+            {
+                lock (gate)
+                {
+                    if (state != LinkState.Connected || !micOn) return;
+                    wantMute = value;
+                    muteOrder++;
+                    muteAsked = Clock.Ms;
+                    if (!value) lastAudio = Clock.Ms;       // a voz já vem: não pisca "desligado" enquanto isso
+                }
+                AskMute();
+            }
+        }
+
+        /// <summary>Manda o pedido de mudo; o relógio repete até o celular confirmar.</summary>
+        void AskMute()
+        {
+            IPEndPoint to;
+            byte[] ask;
+            lock (gate)
+            {
+                if (wantMute == null || phone == null || !phoneKnowsMute) return;
+                to = phone;
+                ask = Packet(Mute, 2 + 16);
+                ask[5] = muteOrder;
+                ask[6] = (byte)(wantMute.Value ? 1 : 0);
+                Buffer.BlockCopy(id, 0, ask, 7, 16);
+            }
+            Send(to, ask);
+        }
+
+        /// <summary>O fim do STATE: mudo e o número do último pedido que o celular atendeu.</summary>
+        void ReadMute(byte[] p, int size)
+        {
+            if (!micOn) { wantMute = null; muteDone = 0; }  // desligou o microfone: o próximo começa falando
+            int at = 8 + p[7];
+            phoneKnowsMute = size >= at + 2;
+            if (!phoneKnowsMute) { phoneMuted = false; return; }
+
+            long now = Clock.Ms;
+            byte answered = p[at + 1];
+            if (wantMute != null && answered != muteOrder)
+            {
+                // Ainda não atendeu. Se demora demais, o app do celular foi reaberto e recomeçou a contagem.
+                if (now - muteAsked > 1000) { muteOrder = (byte)(answered + 1); muteAsked = now; }
+                return;
+            }
+            if (wantMute != null) { wantMute = null; muteDone = now; }
+            else if (answered != muteOrder)
+            {
+                if ((sbyte)(answered - muteOrder) < 0 && now - muteDone < 1000) return;     // resposta velha, que chegou atrasada
+                muteOrder = answered;                       // conexão nova: continua a contagem do celular
+            }
+            if (phoneMuted && p[at] == 0) lastAudio = now;
+            phoneMuted = p[at] != 0;
+        }
+
         /// <summary>Depois de uma recusa, pergunta de novo no celular.</summary>
         public void Retry()
         {
@@ -156,6 +227,7 @@ namespace Alo
             }
 
             if (hello != null) Send(helloTo, hello);
+            AskMute();
             if (discover) Search(direct, sweep);
         }
 
@@ -164,6 +236,7 @@ namespace Alo
             phone = null;
             micOn = false;
             retry = false;
+            if (wantMute == false) wantMute = null;     // só o pedido de calar sobrevive à queda: nada tira o mudo sozinho depois
             state = LinkState.Searching;
             lastDiscover = 0;
             searchingSince = Clock.Ms;
@@ -255,6 +328,7 @@ namespace Alo
                         lastHeard = now;
                         micOn = p[6] != 0;
                         phoneName = ReadName(p, 7, size);
+                        ReadMute(p, size);
                         switch (p[5])
                         {
                             case 0: state = LinkState.Asking; retry = false; break;

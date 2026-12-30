@@ -21,7 +21,7 @@ import android.view.accessibility.AccessibilityNodeInfo;
 final class OrbView extends View {
     static final int MIST = 0xFFE8EFEE, INK = 0xFF10282D, PETROL = 0xFF17454E, CORAL = 0xFFFF5A3C;
 
-    enum Mode { SEARCHING, READY, LIVE }
+    enum Mode { SEARCHING, READY, LIVE, MUTED } // no mudo tudo apaga e um risco corta o microfone
 
     interface Level { float get(); }
 
@@ -34,7 +34,7 @@ final class OrbView extends View {
     private final Level level;
     private final long started = SystemClock.uptimeMillis();
     private Mode mode = Mode.SEARCHING;
-    private float live, ready, voice, press; // 0..1, sempre suavizados
+    private float live, ready, voice, press, cut; // 0..1, sempre suavizados
     private long lastFrame;
 
     OrbView(Context context, Level level) {
@@ -78,6 +78,9 @@ final class OrbView extends View {
         live = animate ? toward(live, liveGoal, dt * 14) : liveGoal;
         ready = animate ? toward(ready, readyGoal, dt * 10) : readyGoal;
         press = animate ? toward(press, pressGoal, dt * 24) : pressGoal;
+        float cutGoal = mode == Mode.MUTED ? 1 : 0;
+        cut = animate ? toward(cut, cutGoal, dt * 14) : cutGoal;
+        float strong = ready * (1 - cut);
         voice = toward(voice, voiceGoal, dt * (voiceGoal > voice ? 28 : 9));
 
         float dp = density(), cx = getWidth() / 2f, cy = centerY(dp);
@@ -90,7 +93,7 @@ final class OrbView extends View {
         int wave = mix(PETROL, Color.WHITE, live);
         for (int i = 0; i < ARCS.length; i++) {
             float searching = animate ? 0.12f + 0.6f * pulse(seconds / 1.6f - i * 0.16f) : 0.35f;
-            float calm = i == 0 ? 1 : 0.1f;
+            float calm = i == 0 ? lerp(1, 0.1f, cut) : 0.1f;
             float talking = 0.3f + 0.7f * clamp(voice * 3.2f - i);
             float alpha = lerp(lerp(searching, calm, ready), talking, live);
             float r = (RADIUS + ARCS[i] + voice * 5 * (i + 1)) * dp;
@@ -102,7 +105,7 @@ final class OrbView extends View {
 
         float r = (RADIUS + voice * 4) * dp * (1 - 0.05f * press);
         paint.setStyle(Paint.Style.FILL);
-        paint.setColor(mix(mix(MIST, PETROL, 0.14f + 0.86f * ready), Color.WHITE, live));
+        paint.setColor(mix(mix(MIST, PETROL, 0.14f + 0.86f * strong), Color.WHITE, live));
         canvas.drawCircle(cx, cy, r, paint);
 
         float scale = 3.2f * dp * (1 - 0.05f * press);
@@ -111,12 +114,21 @@ final class OrbView extends View {
         canvas.scale(scale, scale);
         paint.setStyle(Paint.Style.STROKE);
         paint.setStrokeWidth(2);
-        paint.setColor(mix(mix(PETROL, MIST, ready), CORAL, live));
+        paint.setColor(mix(mix(PETROL, MIST, strong), CORAL, live));
         canvas.drawPath(mic, paint);
+        if (cut > 0.01f) {
+            float end = 4.5f + 15 * cut;
+            paint.setStrokeWidth(5); // contorno da cor da bola, para o risco se soltar do desenho
+            paint.setColor(mix(mix(MIST, PETROL, 0.14f + 0.86f * strong), Color.WHITE, live));
+            canvas.drawLine(4.5f, 4.5f, end, end, paint);
+            paint.setStrokeWidth(2);
+            paint.setColor(CORAL);
+            canvas.drawLine(4.5f, 4.5f, end, end, paint);
+        }
         canvas.restore();
 
         boolean settled = Math.abs(live - liveGoal) < 0.004f && Math.abs(ready - readyGoal) < 0.004f
-            && Math.abs(press - pressGoal) < 0.004f && voice < 0.004f;
+            && Math.abs(press - pressGoal) < 0.004f && Math.abs(cut - cutGoal) < 0.004f && voice < 0.004f;
         if (mode == Mode.LIVE || (mode == Mode.SEARCHING && animate) || !settled) postInvalidateOnAnimation();
         else lastFrame = 0;
     }

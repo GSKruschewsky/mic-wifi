@@ -24,7 +24,7 @@ final class Link {
     static final int RATE = 48000;
     static final int FRAME = 480; // 10 ms
 
-    private static final byte DISCOVER = 1, HERE = 2, HELLO = 3, STATE = 4, AUDIO = 5, BYE = 6;
+    private static final byte DISCOVER = 1, HERE = 2, HELLO = 3, STATE = 4, AUDIO = 5, BYE = 6, MUTE = 7;
     private static final int HEADER = 5;
     private static final byte ASKING = 0, ACCEPTED = 1, REFUSED = 2, BUSY = 3;
     private static final long LOST_AFTER_MS = 5000, ASK_EXPIRES_MS = 3000;
@@ -44,10 +44,13 @@ final class Link {
     private final Host host;
     private final byte[] name;
     private final Set<String> refused = new HashSet<>();
+    private final Object sending = new Object(); // dois STATE seguidos saem na ordem certa
     private final byte[] audio = new byte[HEADER + 4 + FRAME * 2];
     private volatile boolean running = true;
     private volatile DatagramSocket socket;
     private volatile boolean micOn;
+    private volatile boolean muted;  // só vale com o microfone ligado
+    private volatile byte muteOrder; // número do último pedido de mudo do PC, devolvido a ele como recibo
     private volatile boolean reopen;
 
     // Protegidos por "this"
@@ -139,8 +142,26 @@ final class Link {
         if (to != null && s != null) sendState(s, ACCEPTED, to);
     }
 
-    /** Envia 10 ms de voz. */
+    /** Com o microfone ligado, a pessoa calou a voz aqui ou no PC. */
+    boolean isMuted() { return muted; }
+
+    /** Pode ser chamado na thread da tela: vale na hora, e o aviso ao PC sai em outra thread. */
+    void setMuted(boolean on) {
+        muted = on;
+        new Thread(() -> {
+            for (int i = 0; i < 3; i++) { // repete: se um se perder no Wi-Fi, o PC não fica com a tela errada
+                InetSocketAddress to;
+                synchronized (this) { to = peer; }
+                DatagramSocket s = socket;
+                if (to != null && s != null) sendState(s, ACCEPTED, to);
+                pause(60);
+            }
+        }, "alo-mudo").start();
+    }
+
+    /** Envia 10 ms de voz. No mudo, nada sai do celular. */
     void sendAudio(short[] pcm) {
+        if (muted) return;
         int n = seq++;
         InetSocketAddress to;
         synchronized (this) { to = peer; }
@@ -213,6 +234,19 @@ final class Link {
             send(s, here, here.length, from);
         } else if (p[4] == HELLO && size >= HEADER + 18) {
             hello(s, p, size, from);
+        } else if (p[4] == MUTE && size >= HEADER + 18) {
+            boolean changed = false;
+            synchronized (this) {
+                if (!hex(p, HEADER + 2).equals(peerId)) return;
+                if ((byte) (p[5] - muteOrder) > 0) { // repetido ou atrasado só recebe o recibo
+                    muteOrder = p[5];
+                    boolean wanted = p[6] != 0;
+                    changed = micOn && muted != wanted;
+                    if (changed) muted = wanted;
+                }
+            }
+            sendState(s, ACCEPTED, from);
+            if (changed) host.onLinkChanged();
         } else if (p[4] == BYE && size >= HEADER + 16) {
             boolean changed = false;
             synchronized (this) {
@@ -263,12 +297,16 @@ final class Link {
     }
 
     private void sendState(DatagramSocket s, byte status, InetSocketAddress to) {
-        byte[] p = new byte[HEADER + 3 + name.length];
+        byte[] p = new byte[HEADER + 3 + name.length + 2];
         header(p, STATE);
         p[5] = status;
-        p[6] = (byte) (micOn ? 1 : 0);
         putName(p, 7);
-        send(s, p, p.length, to);
+        synchronized (sending) {
+            p[6] = (byte) (micOn ? 1 : 0);
+            p[p.length - 2] = (byte) (muted ? 1 : 0);
+            p[p.length - 1] = muteOrder;
+            send(s, p, p.length, to);
+        }
     }
 
     private static void send(DatagramSocket s, byte[] data, int size, InetSocketAddress to) {

@@ -11,8 +11,8 @@ using System.Windows;
 [assembly: AssemblyTitle("Alô")]
 [assembly: AssemblyProduct("Alô")]
 [assembly: AssemblyDescription("Faz do celular o microfone do computador, pelo Wi-Fi")]
-[assembly: AssemblyVersion("1.1.0.0")]
-[assembly: AssemblyFileVersion("1.1.0.0")]
+[assembly: AssemblyVersion("1.2.0.0")]
+[assembly: AssemblyFileVersion("1.2.0.0")]
 [assembly: TargetFramework(".NETFramework,Version=v4.8", FrameworkDisplayName = ".NET Framework 4.8")]
 
 namespace Alo
@@ -62,6 +62,7 @@ namespace Alo
     {
         public byte[] Id;               // identifica este PC para o celular não perguntar toda vez
         public IPAddress LastPhone;
+        public Shortcut Mute;           // atalho de teclado do mudo; nulo = sem atalho
 
         static string FilePath
         {
@@ -80,6 +81,7 @@ namespace Alo
                     string key = line.Substring(0, eq), value = line.Substring(eq + 1);
                     if (key == "id") s.Id = new Guid(value).ToByteArray();
                     else if (key == "celular") IPAddress.TryParse(value, out s.LastPhone);
+                    else if (key == "atalho-mudo") s.Mute = Shortcut.Parse(value);
                 }
             }
             catch (IOException) { }
@@ -103,7 +105,8 @@ namespace Alo
                 File.WriteAllLines(FilePath, new[]
                 {
                     "id=" + new Guid(Id),
-                    "celular=" + LastPhone
+                    "celular=" + LastPhone,
+                    "atalho-mudo=" + Mute
                 });
             }
             catch (IOException) { }             // sem salvar, o app funciona igual; só pergunta de novo
