@@ -1,14 +1,12 @@
-<!-- Microfone no ar: o mesmo desenho de windows/icone.ps1, dentro da área segura do ícone adaptável -->
+<!-- O botão do app: o mesmo desenho de windows/icone.ps1, dentro da área segura do ícone adaptável -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp"
     android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#1D5560"
+        android:pathData="M32,60 A22,22 0 1 1 76,60 A22,22 0 1 1 32,60 Z"/>
     <path android:fillColor="#FFFFFF"
-        android:pathData="M54,29 H54 A8,8 0 0 1 62,37 V51 A8,8 0 0 1 54,59 H54 A8,8 0 0 1 46,51 V37 A8,8 0 0 1 54,29 Z"/>
-    <path android:strokeColor="#FFFFFF" android:strokeWidth="4.8" android:strokeLineCap="round" android:strokeLineJoin="round"
-        android:pathData="M39,51 A15,15 0 0 0 69,51"/>
-    <path android:strokeColor="#FFFFFF" android:strokeWidth="4.8" android:strokeLineCap="round" android:strokeLineJoin="round"
-        android:pathData="M54,66.5 V76 M46,76.5 H62"/>
-    <path android:strokeColor="#FFFFFF" android:strokeWidth="4.6" android:strokeLineCap="round" android:strokeLineJoin="round"
-        android:pathData="M77.37,34.60 A26,26 0 0 1 77.37,57.40"/>
-    <path android:strokeColor="#FFFFFF" android:strokeWidth="4.6" android:strokeLineCap="round" android:strokeLineJoin="round"
-        android:pathData="M30.63,57.40 A26,26 0 0 1 30.63,34.60"/>
+        android:pathData="M54,46.5 A4.8,4.8 0 0 1 58.8,51.3 V59.2 A4.8,4.8 0 0 1 54,64 A4.8,4.8 0 0 1 49.2,59.2 V51.3 A4.8,4.8 0 0 1 54,46.5 Z"/>
+    <path android:strokeColor="#FFFFFF" android:strokeWidth="3" android:strokeLineCap="round" android:strokeLineJoin="round"
+        android:pathData="M44,58.5 A10,10 0 0 0 64,58.5 M54,68.5 V73.5 M49.5,74 H58.5"/>
+    <path android:strokeColor="#FF5A3C" android:strokeWidth="6" android:strokeLineCap="round" android:strokeLineJoin="round"
+        android:pathData="M34.91,35.57 A31,31 0 0 1 73.09,35.57"/>
 </vector>

@@ -1,12 +1,11 @@
-﻿# Desenha windows\alo.ico: microfone no ar. As formas são as mesmas de android\res\drawable\ic_mark.xml (grade de 108).
+﻿# Desenha windows\alo.ico: o botão do app. As formas são as mesmas de android\res\drawable\ic_mark.xml (grade de 108).
 Add-Type -AssemblyName PresentationCore, WindowsBase
-$fundo = '#FF7350', '#F0432B'
+$fundo = '#E8EFEE', '#D6E3E1'
 $camadas = @(
-    @{ Cor = '#FFFFFF'; Forma = 'M54,29 H54 A8,8 0 0 1 62,37 V51 A8,8 0 0 1 54,59 H54 A8,8 0 0 1 46,51 V37 A8,8 0 0 1 54,29 Z' }
-    @{ Cor = '#FFFFFF'; Traço = 4.8; Forma = 'M39,51 A15,15 0 0 0 69,51' }
-    @{ Cor = '#FFFFFF'; Traço = 4.8; Forma = 'M54,66.5 V76 M46,76.5 H62' }
-    @{ Cor = '#FFFFFF'; Traço = 4.6; Forma = 'M77.37,34.60 A26,26 0 0 1 77.37,57.40' }
-    @{ Cor = '#FFFFFF'; Traço = 4.6; Forma = 'M30.63,57.40 A26,26 0 0 1 30.63,34.60' }
+    @{ Cor = '#1D5560'; Forma = 'M32,60 A22,22 0 1 1 76,60 A22,22 0 1 1 32,60 Z' }
+    @{ Cor = '#FFFFFF'; Forma = 'M54,46.5 A4.8,4.8 0 0 1 58.8,51.3 V59.2 A4.8,4.8 0 0 1 54,64 A4.8,4.8 0 0 1 49.2,59.2 V51.3 A4.8,4.8 0 0 1 54,46.5 Z' }
+    @{ Cor = '#FFFFFF'; Traço = 3; Forma = 'M44,58.5 A10,10 0 0 0 64,58.5 M54,68.5 V73.5 M49.5,74 H58.5' }
+    @{ Cor = '#FF5A3C'; Traço = 6; Forma = 'M34.91,35.57 A31,31 0 0 1 73.09,35.57' }
 )
 function Get-Color($texto) { [Windows.Media.ColorConverter]::ConvertFromString($texto) }
 
