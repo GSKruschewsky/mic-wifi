@@ -19,16 +19,27 @@ h2 { font-size: clamp(1.75rem, 1.4rem + 1.6vw, 2.75rem); line-height: 1.1; lette
 h3 { font-size: 1.3125rem; line-height: 1.25; }
 :focus-visible { outline: 3px solid currentColor; outline-offset: 4px; border-radius: 6px; }
 
-.topo { display: grid; gap: 2rem; padding: 2rem var(--lado) 3rem; }
-.marca { width: min(100%, 23rem); }
-.marca svg { display: block; width: 100%; height: auto; overflow: visible; }
-.marca path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
-.letras { stroke: var(--tinta); stroke-width: 22; }
-.ondas { stroke: var(--coral); stroke-width: 11; }
-.ondas path:nth-child(2) { opacity: .5; }
-.ondas path:nth-child(3) { opacity: .22; }
-.bola { fill: var(--petroleo); }
-.marca .mic { stroke: var(--nevoa); stroke-width: 2; }
+.topo { display: grid; gap: clamp(1.75rem, 5vw, 2.5rem); padding: 1.25rem var(--lado) 3rem; }
+.topo svg { display: block; }
+.topo path, .linha { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+
+/* O texto fica no meio da bola, não do ícone inteiro */
+.marca { display: flex; align-items: flex-end; gap: .75rem; font-size: 1.625rem; font-weight: 700; line-height: 2.1rem; }
+.marca svg { width: 1.95rem; }
+.marca circle { fill: var(--petroleo); }
+.marca rect { fill: var(--branco); }
+.marca .mic { stroke: var(--branco); stroke-width: 3; }
+.onda { stroke: var(--coral); stroke-width: 6; }
+
+/* O caminho da voz: celular, Wi‑Fi e a lista de microfones do computador */
+.caminho { width: 100%; max-width: 34rem; height: auto; fill: var(--tinta); font-size: 26px; }
+.linha { stroke: var(--petroleo); stroke-width: 10; }
+.laranja { fill: var(--coral); }
+.branco { fill: var(--branco); }
+.ondas { stroke: var(--coral); stroke-width: 10; }
+.caminho .mic { stroke: var(--coral); stroke-width: 2; }
+.certo { stroke: var(--tinta); stroke-width: 5; }
+.forte { font-weight: 600; }
 
 .chamada { max-width: 34rem; }
 .resumo { margin-top: .875rem; font-size: 1.1875rem; line-height: 1.5; max-width: 28rem; }
@@ -38,9 +49,9 @@ h3 { font-size: 1.3125rem; line-height: 1.25; }
 .botao {
   display: flex; align-items: center; justify-content: center; min-height: 3.5rem; padding: .75rem 1.5rem;
   border-radius: 16px; font-weight: 600; font-size: 1.0625rem; text-decoration: none; text-align: center;
-  background: var(--petroleo); color: var(--branco); transition: background-color .15s;
+  background: var(--petroleo); color: var(--branco);
 }
-.botao:hover { background: #1F5560; }
+.botao:hover { background: #1F5560; transition: background-color .15s; }
 .botao:active { background: var(--tinta); }
 .botao:focus-visible { border-radius: 18px; outline-color: var(--tinta); }
 /* No aparelho da pessoa, o botão certo vem primeiro; o outro fica discreto */
@@ -82,8 +93,9 @@ footer { padding: 3.5rem var(--lado) 2.5rem; }
 @media (min-width: 34rem) { .botoes { grid-template-columns: 1fr 1fr; } }
 
 @media (min-width: 56rem) {
-  .topo { grid-template-columns: 1fr 1fr; gap: clamp(2rem, 6vw, 6rem); align-items: center; padding-block: clamp(3.5rem, 12vh, 8rem); }
-  .marca { width: 100%; }
+  .topo { grid-template-columns: 1fr 1fr; gap: clamp(2.5rem, 7vh, 4.5rem) clamp(2rem, 5vw, 5rem); align-items: center; padding-block: clamp(1.75rem, 5vh, 3.5rem) clamp(3.5rem, 12vh, 8rem); }
+  .marca { grid-column: 1 / -1; }
+  .caminho { grid-area: 2 / 2; max-width: none; }
   h1 { font-size: clamp(2.125rem, 4vw, 3.5rem); }
   .instalar, .usar, .duvidas { padding-top: 5rem; }
   .instalar { padding-bottom: 5rem; }
@@ -92,6 +104,10 @@ footer { padding: 3.5rem var(--lado) 2.5rem; }
   .duvidas { display: grid; grid-template-columns: 1fr 2fr; gap: 2rem; }
   .duvidas > div { margin-top: -.75rem; }
 }
+
+/* Os dois botões só cabem lado a lado quando a coluna é larga; aí o desenho também cresce */
+@media (min-width: 56rem) and (max-width: 76rem) { .topo .botoes { grid-template-columns: 1fr; } }
+@media (min-width: 76.01rem) { .topo { grid-template-columns: 1fr 1.25fr; } }
 
 /* Monitor grande: tudo cresce junto */
 @media (min-width: 110rem) { :root { font-size: 118.75%; } }
