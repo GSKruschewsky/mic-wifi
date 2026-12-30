@@ -139,8 +139,8 @@ namespace Alo
                 case LinkState.Connected:
                     if (!live)
                     {
-                        head = "Conectado";
-                        detail = "Toque no microfone na tela do " + phone + " para falar.";
+                        head = "Falta ligar o microfone";
+                        detail = "Ligue na tela do " + phone + ".";
                     }
                     else
                     {

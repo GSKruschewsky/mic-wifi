@@ -33,9 +33,10 @@ O Windows e o navegador também avisam que não conhecem o `Alo.exe`, porque ele
 ## Usar
 
 1. Abra o Alô nos dois, na mesma rede. O PC pode estar no cabo; o celular fica no Wi‑Fi.
-   Na primeira vez, toque em **Conectar** no celular.
+   Na primeira vez, toque em **Conectar** no celular e permita o microfone: ele já liga junto.
 2. No Discord, no jogo ou na chamada, escolha **Microfone Alô** como dispositivo de entrada.
-3. Toque no microfone, no celular. Tela laranja = **No ar**. Toque de novo para desligar.
+3. Na primeira vez o microfone já está ligado; nas outras, toque em **Ligar microfone**, no celular. Tela laranja = **No ar**.
+   Para desligar, toque no microfone.
 
 Com o microfone ligado, pode apagar a tela ou trocar de app: a voz continua.
 Para desligar, toque de novo no microfone, use a notificação ou tire o Alô da lista de apps recentes.

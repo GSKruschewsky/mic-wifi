@@ -19,11 +19,11 @@
     <string name="no_wifi">Sem Wi‑Fi</string>
     <string name="no_wifi_detail">Conecte o celular à mesma rede do computador.</string>
     <string name="ask">Conectar a %1$s?</string>
-    <string name="ask_detail">Esse computador vai ouvir você sempre que o microfone estiver ligado.</string>
+    <string name="ask_detail">Ao conectar, o microfone já liga e esse computador passa a ouvir você.</string>
     <string name="connect">Conectar</string>
     <string name="not_now">Agora não</string>
-    <string name="ready">Pronto para falar</string>
-    <string name="ready_detail">Conectado a %1$s.\nToque no microfone para começar.</string>
+    <string name="ready">Ligue o microfone para falar</string>
+    <string name="ready_detail">Conectado a %1$s, que ainda não ouve você.</string>
     <string name="live">No ar</string>
     <string name="live_detail">Sua voz está indo para %1$s.</string>
     <string name="reconnecting">Reconectando…</string>
@@ -38,7 +38,7 @@
     <string name="denied_detail">Permita o microfone nas configurações do Alô.</string>
     <string name="open_settings">Abrir configurações</string>
     <string name="failed">O microfone não ligou</string>
-    <string name="failed_detail">Feche outros apps que usam o microfone e toque de novo.</string>
+    <string name="failed_detail">Feche outros apps que usam o microfone e tente de novo.</string>
     <string name="turn_on">Ligar microfone</string>
     <string name="turn_off">Desligar microfone</string>
     <string name="my_ip">IP deste celular: %1$s</string>

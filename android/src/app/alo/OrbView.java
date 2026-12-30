@@ -15,7 +15,7 @@ import android.view.accessibility.AccessibilityNodeInfo;
 
 /**
  * O botão do microfone, que também é a marca do app: a bola é o "ô" e o acento são as ondas do Wi-Fi.
- * Procurando, as ondas correm; conectado, sobra só o acento; no ar, elas seguem a voz.
+ * Procurando, as ondas correm; conectado, sobra só o acento e um anel convida a tocar; no ar, elas seguem a voz.
  */
 @SuppressLint("ViewConstructor")
 final class OrbView extends View {
@@ -101,6 +101,15 @@ final class OrbView extends View {
             paint.setAlpha(Math.round(255 * clamp(alpha)));
             box.set(cx - r, cy - r, cx + r, cy + r);
             canvas.drawArc(box, 270 - HALF_SPAN, 2 * HALF_SPAN, false, paint);
+        }
+
+        if (mode == Mode.READY && animate) { // falta ligar o microfone
+            float t = seconds / 1.8f % 1;
+            paint.setStrokeWidth(4 * dp);
+            paint.setColor(PETROL);
+            paint.setAlpha(Math.round(255 * 0.45f * ready * (1 - t)));
+            canvas.drawCircle(cx, cy, (RADIUS + 24 * t) * dp, paint);
+            postInvalidateOnAnimation();
         }
 
         float r = (RADIUS + voice * 4) * dp * (1 - 0.05f * press);

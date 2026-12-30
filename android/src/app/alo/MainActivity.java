@@ -106,6 +106,7 @@ public final class MainActivity extends Activity implements ServiceConnection {
         String ip = link == null ? null : link.localIp();
         boolean on = service != null && service.isOn(), connected = state == Link.State.CONNECTED;
         boolean asking = state == Link.State.ASKING, blocked = denied && connected && !on;
+        boolean waiting = connected && !on && !blocked; // só falta a pessoa ligar o microfone
 
         if (asking) text(getString(R.string.ask, computer), getString(R.string.ask_detail));
         else if (connected && service.isMuted()) text(getString(R.string.muted), getString(R.string.muted_detail, computer));
@@ -118,9 +119,9 @@ public final class MainActivity extends Activity implements ServiceConnection {
         else if (link != null && ip == null) text(getString(R.string.no_wifi), getString(R.string.no_wifi_detail));
         else text(getString(R.string.searching), getString(R.string.searching_detail));
 
-        yes.setVisibility(asking || blocked ? View.VISIBLE : View.INVISIBLE);
-        no.setVisibility(asking ? View.VISIBLE : blocked ? View.GONE : View.INVISIBLE);
-        yes.setText(blocked ? R.string.open_settings : R.string.connect);
+        yes.setVisibility(asking || blocked || waiting ? View.VISIBLE : View.INVISIBLE);
+        no.setVisibility(asking ? View.VISIBLE : blocked || waiting ? View.GONE : View.INVISIBLE);
+        yes.setText(blocked ? R.string.open_settings : waiting ? R.string.turn_on : R.string.connect);
         note.setText(on ? getString(R.string.tap_to_stop)
             : !connected && !asking && ip != null ? getString(R.string.my_ip, ip) : "");
 
@@ -152,10 +153,16 @@ public final class MainActivity extends Activity implements ServiceConnection {
         painting.start();
     }
 
+    /** O botão principal: aceita o computador, liga o microfone ou abre as configurações, conforme a tela. */
     private void answer() {
         if (service == null) return;
-        if (service.link().state() == Link.State.ASKING) service.link().answer(true);
-        else startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", getPackageName(), null)));
+        Link link = service.link();
+        boolean accepting = link.state() == Link.State.ASKING;
+        if (accepting) link.answer(true);
+        if (link.state() != Link.State.CONNECTED || service.isOn()) return;
+        // Quem aceita o computador quer falar: o microfone liga em seguida, sem outro toque.
+        if (!denied) tapMic();
+        else if (!accepting) startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", getPackageName(), null)));
     }
 
     /** A cor da tela vai até atrás das barras do sistema: "No ar" tem que ser impossível de não ver. */
