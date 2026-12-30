@@ -1,27 +1,41 @@
-﻿# Desenha windows\alo.ico: o "ô" do Alô, com o acento em forma de onda de Wi-Fi.
-Add-Type -AssemblyName System.Drawing
+﻿# Desenha windows\alo.ico: microfone no ar. As formas são as mesmas de android\res\drawable\ic_mark.xml (grade de 108).
+Add-Type -AssemblyName PresentationCore, WindowsBase
+$fundo = '#FF7350', '#F0432B'
+$camadas = @(
+    @{ Cor = '#FFFFFF'; Forma = 'M54,29 H54 A8,8 0 0 1 62,37 V51 A8,8 0 0 1 54,59 H54 A8,8 0 0 1 46,51 V37 A8,8 0 0 1 54,29 Z' }
+    @{ Cor = '#FFFFFF'; Traço = 4.8; Forma = 'M39,51 A15,15 0 0 0 69,51' }
+    @{ Cor = '#FFFFFF'; Traço = 4.8; Forma = 'M54,66.5 V76 M46,76.5 H62' }
+    @{ Cor = '#FFFFFF'; Traço = 4.6; Forma = 'M77.37,34.60 A26,26 0 0 1 77.37,57.40' }
+    @{ Cor = '#FFFFFF'; Traço = 4.6; Forma = 'M30.63,57.40 A26,26 0 0 1 30.63,34.60' }
+)
+function Get-Color($texto) { [Windows.Media.ColorConverter]::ConvertFromString($texto) }
+
 $pngs = foreach ($size in 16, 20, 24, 32, 40, 48, 64, 128, 256) {
-    $bmp = New-Object Drawing.Bitmap $size, $size
-    $g = [Drawing.Graphics]::FromImage($bmp)
-    $g.SmoothingMode = 'AntiAlias'
-    $g.PixelOffsetMode = 'HighQuality'
-    $k = $size / 100
-    $r = 44 * $k
-    $path = New-Object Drawing.Drawing2D.GraphicsPath
-    $path.AddArc(0, 0, $r, $r, 180, 90)
-    $path.AddArc($size - $r, 0, $r, $r, 270, 90)
-    $path.AddArc($size - $r, $size - $r, $r, $r, 0, 90)
-    $path.AddArc(0, $size - $r, $r, $r, 90, 90)
-    $path.CloseFigure()
-    $g.FillPath((New-Object Drawing.SolidBrush ([Drawing.Color]::FromArgb(255, 90, 60))), $path)
-    $pen = New-Object Drawing.Pen ([Drawing.Color]::White), (12 * $k)
-    $pen.StartCap = $pen.EndCap = 'Round'
-    # círculo com centro em (50, 60) e raio 17; acento no mesmo centro, raio 38
-    $g.DrawEllipse($pen, 33 * $k, 43 * $k, 34 * $k, 34 * $k)
-    $g.DrawArc($pen, 12 * $k, 22 * $k, 76 * $k, 76 * $k, 232, 76)
-    $g.Dispose()
+    $visual = New-Object Windows.Media.DrawingVisual
+    $dc = $visual.RenderOpen()
+    $k = $size / 72                                     # o ícone mostra os 72 do meio da grade de 108
+    $dc.PushTransform((New-Object Windows.Media.ScaleTransform $k, $k))
+    $gradiente = New-Object Windows.Media.LinearGradientBrush (Get-Color $fundo[0]), (Get-Color $fundo[1]), 90
+    $dc.DrawRoundedRectangle($gradiente, $null, (New-Object Windows.Rect 0, 0, 72, 72), 16, 16)
+    # No Windows não há corte redondo: o desenho pode ser um pouco maior que no Android
+    $dc.PushTransform((New-Object Windows.Media.ScaleTransform 1.12, 1.12, 36, 36))
+    $dc.PushTransform((New-Object Windows.Media.TranslateTransform -18, -18))
+    foreach ($c in $camadas) {
+        $cor = New-Object Windows.Media.SolidColorBrush (Get-Color $c.Cor)
+        $forma = [Windows.Media.Geometry]::Parse($c.Forma)
+        if ($c.Traço) {
+            $caneta = New-Object Windows.Media.Pen $cor, $c.Traço
+            $caneta.StartLineCap = $caneta.EndLineCap = $caneta.LineJoin = 'Round'
+            $dc.DrawGeometry($null, $caneta, $forma)
+        } else { $dc.DrawGeometry($cor, $null, $forma) }
+    }
+    $dc.Close()
+    $bmp = New-Object Windows.Media.Imaging.RenderTargetBitmap $size, $size, 96, 96, ([Windows.Media.PixelFormats]::Pbgra32)
+    $bmp.Render($visual)
+    $png = New-Object Windows.Media.Imaging.PngBitmapEncoder
+    $png.Frames.Add([Windows.Media.Imaging.BitmapFrame]::Create($bmp))
     $ms = New-Object IO.MemoryStream
-    $bmp.Save($ms, [Drawing.Imaging.ImageFormat]::Png)
+    $png.Save($ms)
     [pscustomobject]@{ Size = $size; Bytes = $ms.ToArray() }
 }
 $out = New-Object IO.MemoryStream
