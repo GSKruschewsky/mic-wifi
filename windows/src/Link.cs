@@ -165,7 +165,7 @@ namespace Alo
             if (wantMute != null) { wantMute = null; muteDone = now; }
             else if (answered != muteOrder)
             {
-                if (now - muteDone < 1000) return;          // resposta de antes do último pedido, que chegou atrasada
+                if ((sbyte)(answered - muteOrder) < 0 && now - muteDone < 1000) return;     // resposta velha, que chegou atrasada
                 muteOrder = answered;                       // conexão nova: continua a contagem do celular
             }
             if (phoneMuted && p[at] == 0) lastAudio = now;

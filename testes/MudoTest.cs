@@ -84,6 +84,14 @@ namespace Alo
             Agree("pedido antigo do PC não tira o mudo", true);
             Pc(false); Agree("e um pedido novo tira", false);
 
+            cut = true;
+            Pc(true);                               // este nem chega antes da queda, mas a pessoa pediu para calar
+            Until("o PC percebeu outra queda", 6000, () => link.Current == LinkState.Searching);
+            cut = false;
+            Until("reconectou de novo", 8000, () => link.MicOn);
+            Agree("pedido de calar sobrevive à queda", true);
+            Pc(false); Agree("voltou a falar", false);
+
             old = true;
             Thread.Sleep(1300);
             Pc(true);

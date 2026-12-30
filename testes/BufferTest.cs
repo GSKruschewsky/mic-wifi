@@ -17,6 +17,7 @@ namespace Alo
             Run("celular 200 ppm lento", 0, 5, -200e-6, 600, 0, 1.0, 60);
             Burst();
             Restart();
+            Mutes();
             Console.WriteLine(ok ? "TODOS OK" : "HOUVE FALHA");
             return ok ? 0 : 1;
         }
@@ -95,6 +96,25 @@ namespace Alo
             Console.WriteLine("{0,-24} estalos={1} folga final={2:0} ms alvo={3} ms", "travada de 400 ms", clicks, buffer.BufferedMs, buffer.TargetMs);
             Expect(clicks == 0, "estalos");
             Expect(buffer.BufferedMs < 130, "atraso final alto");
+        }
+
+        /// <summary>Dez mudos de 0,7 s, um atrás do outro: a voz não pode ir ficando atrasada.</summary>
+        static void Mutes()
+        {
+            var buffer = new JitterBuffer();
+            var o = new float[480];
+            int before = 0; long f = 0;
+            for (int t = 0; t < 2000; t++)
+            {
+                bool muted = t >= 200 && t % 170 < 70;
+                if (t == 199) before = buffer.TargetMs;
+                if (!muted) buffer.Push((uint)f, Tone(f++), 0);
+                else if (t % 10 == 0) buffer.Pause();       // como a janela faz, a cada 100 ms
+                buffer.Read(o, 480);
+            }
+            Console.WriteLine("{0,-24} alvo antes={1} ms, depois={2} ms, folga final={3:0} ms", "dez mudos curtos", before, buffer.TargetMs, buffer.BufferedMs);
+            Expect(buffer.TargetMs <= before, "o mudo aumentou o atraso");
+            Expect(buffer.BufferedMs < before + 20, "voz atrasada depois do mudo");
         }
 
         /// <summary>App do celular reaberto: a numeração volta ao zero e o som tem que continuar.</summary>

@@ -24,10 +24,11 @@ namespace Alo
         /// <summary>Nulo se a combinação atrapalharia a digitação: um atalho desses some dos outros programas.</summary>
         public static Shortcut From(ModifierKeys modifiers, Key pressed)
         {
+            if ((modifiers & ModifierKeys.Windows) != 0) return null;                                // essas são do próprio Windows
             bool alone = (pressed >= Key.F1 && pressed <= Key.F24) || pressed == Key.Pause || pressed == Key.Scroll;
             if (!alone && (modifiers & (ModifierKeys.Control | ModifierKeys.Alt)) == 0) return null;
             int key = KeyInterop.VirtualKeyFromKey(pressed);
-            return key == 0 ? null : new Shortcut(modifiers & (ModifierKeys.Control | ModifierKeys.Alt | ModifierKeys.Shift), key);
+            return key == 0 ? null : new Shortcut(modifiers, key);
         }
 
         public static bool IsModifier(Key k)

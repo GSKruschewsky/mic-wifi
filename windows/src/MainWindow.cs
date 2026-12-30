@@ -117,6 +117,7 @@ namespace Alo
             bool missing = mic.Endpoint == null;
             mic.Active = state == LinkState.Connected && !missing;
             mic.Silent = muted;
+            if (muted) buffer.Pause();
             if (state != LinkState.Searching) { searchingSince = Clock.Ms; typing = false; }
 
             string head, detail;

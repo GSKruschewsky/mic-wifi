@@ -46,6 +46,9 @@ namespace Alo
 
         public void Reset() { lock (gate) Clear(); }
 
+        /// <summary>A pessoa está no mudo: a falta de som agora não é culpa do Wi-Fi e não aumenta a folga.</summary>
+        public void Pause() { lock (gate) waited = Rate; }
+
         void Clear()
         {
             started = false;
