@@ -1,0 +1,2 @@
+# GitHub Pages publica esta pasta. Estes dois só servem para abrir o site no próprio PC.
+exclude: [servidor.py, abrir-site.cmd]

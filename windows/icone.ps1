@@ -48,3 +48,4 @@ foreach ($p in $pngs) {
 }
 foreach ($p in $pngs) { $w.Write([byte[]]$p.Bytes) }
 [IO.File]::WriteAllBytes((Join-Path $PSScriptRoot 'alo.ico'), $out.ToArray())
+Copy-Item "$PSScriptRoot\alo.ico" "$PSScriptRoot\..\docs\favicon.ico"

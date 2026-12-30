@@ -5,7 +5,7 @@ enxergam o **Microfone Alô** como qualquer outro. Sem cabo, sem cadastro, sem d
 
 ![O Alô no Windows: criar o microfone, no ar e mudo](imagens/janelas.png)
 
-**Baixar:** [Alo.exe](../../raw/HEAD/pronto/Alo.exe) para Windows, [Alo.apk](../../raw/HEAD/pronto/Alo.apk) para Android
+**Baixar:** [no site](https://gskruschewsky.github.io/mic-wifi/), com o passo a passo, ou direto: [Alo.exe](https://github.com/GSKruschewsky/mic-wifi/releases/latest/download/Alo.exe) para Windows, [Alo.apk](https://github.com/GSKruschewsky/mic-wifi/releases/latest/download/Alo.apk) para Android
 
 ## Do que precisa
 
@@ -104,6 +104,9 @@ O script do APK cria uma chave de assinatura própria (`android\chave.keystore`)
 repositório: guarde a sua, porque sem ela uma versão nova só instala depois de desinstalar a antiga. Pelo mesmo motivo,
 um APK compilado por você não atualiza o APK deste repositório.
 
+Para lançar uma versão, publique os dois arquivos com estes mesmos nomes; o site e os links acima passam a baixar os novos:
+`gh release create v1.3 pronto/Alo.exe pronto/Alo.apk`
+
 ## Pastas
 
 | Pasta | O que tem |
@@ -111,7 +114,7 @@ um APK compilado por você não atualiza o APK deste repositório.
 | `pronto` | os dois apps, prontos para usar |
 | `windows`, `android` | código de cada app |
 | `windows\microfone` | código do componente do microfone, em C++ |
-| `site` | página para baixar os apps pela rede de casa; `abrir-site.cmd` coloca no ar (precisa de Python) |
+| `docs` | o [site](https://gskruschewsky.github.io/mic-wifi/), publicado pelo GitHub Pages a cada envio para o `main`; `abrir-site.cmd` abre uma cópia na rede de casa, para testar (precisa de Python) |
 | `testes` | testes do som e da conversa entre os apps |
 
 O `AloMic.dll` leva um pedaço da biblioteca do compilador MinGW‑w64; os avisos estão em

@@ -1,10 +1,9 @@
-"""Coloca o site do Alô no ar.
+"""Abre o site do Alô neste PC, para testar mudanças. O site de verdade é publicado pelo GitHub Pages.
 
   python servidor.py          só neste computador
   python servidor.py --rede   também para os outros aparelhos da rede (o Firewall precisa permitir)
 
-Só entrega os arquivos listados abaixo, nada mais da pasta. Os downloads saem direto de "pronto",
-então são sempre a última versão compilada.
+Só entrega os arquivos listados abaixo, nada mais da pasta. Os downloads vêm da última versão no GitHub.
 """
 import socket
 import sys
@@ -12,7 +11,6 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 SITE = Path(__file__).resolve().parent
-PROJETO = SITE.parent
 PORTA = 80
 NA_REDE = '--rede' in sys.argv
 ARQUIVOS = {
@@ -20,9 +18,7 @@ ARQUIVOS = {
     '/site.css': (SITE / 'site.css', 'text/css; charset=utf-8'),
     '/site.js': (SITE / 'site.js', 'text/javascript; charset=utf-8'),
     '/qr.js': (SITE / 'qr.js', 'text/javascript; charset=utf-8'),
-    '/favicon.ico': (PROJETO / 'windows' / 'alo.ico', 'image/x-icon'),
-    '/baixar/Alo.apk': (PROJETO / 'pronto' / 'Alo.apk', 'application/vnd.android.package-archive'),
-    '/baixar/Alo.exe': (PROJETO / 'pronto' / 'Alo.exe', 'application/octet-stream'),
+    '/favicon.ico': (SITE / 'favicon.ico', 'image/x-icon'),
 }
 
 
@@ -70,8 +66,6 @@ class Pedido(BaseHTTPRequestHandler):
         self.send_header('Content-Length', str(len(corpo)))
         self.send_header('Cache-Control', 'no-cache')
         self.send_header('X-Content-Type-Options', 'nosniff')
-        if caminho.startswith('/baixar/'):
-            self.send_header('Content-Disposition', f'attachment; filename="{caminho.rsplit("/", 1)[1]}"')
         self.end_headers()
         if com_corpo:
             self.wfile.write(corpo)

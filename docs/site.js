@@ -7,13 +7,19 @@
   if (aparelho) raiz.classList.add('em-' + aparelho);
   if (aparelho === 'iphone') document.querySelector('.iphone').hidden = false;
 
-  // Tamanho real dos arquivos
-  document.querySelectorAll('[data-tamanho]').forEach(async e => {
+  // Versão e tamanhos, direto da última versão publicada. Os botões já apontam sempre para ela.
+  (async () => {
     try {
-      const n = +(await fetch(e.dataset.tamanho, { method: 'HEAD' })).headers.get('content-length');
-      if (n) e.textContent = Math.round(n / 1000) + ' KB';
-    } catch { /* fica o tamanho escrito na página */ }
-  });
+      const r = await fetch('https://api.github.com/repos/GSKruschewsky/mic-wifi/releases/latest');
+      if (!r.ok) return;
+      const { tag_name, assets } = await r.json();
+      $('versao').textContent = ', versão ' + tag_name.replace(/^v/, '');
+      document.querySelectorAll('[data-tamanho]').forEach(e => {
+        const arquivo = assets.find(a => a.name === e.dataset.tamanho);
+        if (arquivo) e.textContent = `, ${Math.round(arquivo.size / 1000)} KB`;
+      });
+    } catch { /* sem resposta do GitHub, a página só não mostra esses detalhes */ }
+  })();
 
   // Demonstração: o "ô" funciona como o botão do app
   const ondas = [...$('ondas').children], bola = $('bola'), botao = $('mic'), estado = $('estado');
