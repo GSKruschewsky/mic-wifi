@@ -1,0 +1,13 @@
+# Chave que assina o APK: nunca publicar. Quem tem a chave consegue lançar "atualizações" do app.
+*.keystore
+*.jks
+
+# JDK e Android SDK (quase 900 MB); o README diz de onde baixar
+/ferramentas/
+
+# Registro da placa de som do PC onde o app foi criado
+/windows/microfone/copia-de-seguranca/
+
+# Gerados
+build/
+/.claude/

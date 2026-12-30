@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Alô: o celular vira o microfone do PC</title>
+<meta name="description" content="O Alô faz do seu celular Android o microfone do computador, pelo Wi‑Fi: Discord, jogos e chamadas. Sem cabo e sem cadastro.">
+<meta name="theme-color" content="#E8EFEE">
+<link rel="icon" href="favicon.ico">
+<link rel="stylesheet" href="site.css">
+</head>
+<body>
+
+<header class="topo" id="topo">
+  <div class="demo">
+  <div class="marca">
+    <svg viewBox="0 0 400 244" role="img" aria-label="Alô">
+      <g class="letras"><path d="M20 219 82 71l62 148M42 172h80M178 62v157"/></g>
+      <g class="ondas" id="ondas">
+        <path d="M238.3 83.6a97 97 0 0 1 119.4 0"/>
+        <path d="M222.9 63.9a122 122 0 0 1 150.2 0"/>
+        <path d="M207.5 44.2a147 147 0 0 1 181 0"/>
+      </g>
+      <circle class="bola" id="bola" cx="298" cy="160" r="70"/>
+      <path class="mic" transform="translate(262 124) scale(3)" d="M12 3a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3ZM6 11a6 6 0 0 0 12 0M12 17v4M9 21h6"/>
+    </svg>
+    <button type="button" id="mic" aria-pressed="false" aria-label="Demonstração: ligar o microfone"></button>
+  </div>
+  <p class="estado" id="estado" role="status">Toque no microfone para ver</p>
+  </div>
+
+  <div class="chamada">
+    <h1><span>Seu celular vira</span> <span>o microfone do PC.</span></h1>
+    <p class="resumo">No Discord, no jogo ou na chamada, escolha o Microfone Alô e fale. A voz vai pelo Wi‑Fi de casa, sem cabo e sem cadastro.</p>
+    <div class="botoes">
+      <a class="botao android" href="baixar/Alo.apk" download>Baixar para Android</a>
+      <a class="botao windows" href="baixar/Alo.exe" download>Baixar para Windows</a>
+    </div>
+    <p class="nota">Você precisa dos dois: um no celular e outro no computador.</p>
+    <p class="nota iphone" hidden>Ainda não há versão para iPhone.</p>
+  </div>
+</header>
+
+<main>
+  <section class="instalar" aria-labelledby="t-instalar">
+    <h2 id="t-instalar">Instalar</h2>
+    <div class="aparelhos">
+      <article class="android" id="celular">
+        <h3>No celular</h3>
+        <ol>
+          <li>Baixe o <strong>Alo.apk</strong>. Se o navegador avisar que o arquivo pode ser perigoso, toque em <strong>Baixar mesmo assim</strong> ou <strong>Manter</strong>.</li>
+          <li>Abra o arquivo pela notificação ou na pasta Downloads. Se o Android pedir, permita instalar apps dessa fonte.</li>
+          <li>Toque em <strong>Instalar</strong>. Se o Play Protect pedir para analisar o app, aceite a análise e continue.</li>
+        </ol>
+        <p class="por-que">Os avisos aparecem porque o Alô não vem da Play Store.</p>
+        <a class="botao claro" href="baixar/Alo.apk" download>Baixar para Android</a>
+        <p class="ficha">Android 8 ou mais novo, <span data-tamanho="baixar/Alo.apk">54 KB</span></p>
+        <div class="qr" id="qr" hidden>
+          <div id="qr-desenho"></div>
+          <p>Está no computador? Com o celular na mesma rede Wi‑Fi, aponte a câmera para abrir esta página nele.<br><span id="qr-endereco"></span></p>
+        </div>
+      </article>
+
+      <article class="windows" id="computador">
+        <h3>No computador</h3>
+        <ol>
+          <li>Baixe o <strong>Alo.exe</strong>. Se o navegador segurar o arquivo, abra o menu ao lado dele em Downloads e escolha <strong>Manter</strong>.</li>
+          <li>Abra o arquivo; não precisa instalar. Se aparecer “O Windows protegeu o computador”, clique em <strong>Mais informações</strong> e depois em <strong>Executar assim mesmo</strong>.</li>
+          <li>Clique em <strong>Criar microfone</strong> e aceite o pedido do Windows. O som do computador para por alguns segundos e volta sozinho. É só na primeira vez. A partir daí, a entrada azul fica ocupada pelo Alô e não serve mais para cabo.</li>
+        </ol>
+        <p class="por-que">Os avisos aparecem porque o Windows ainda não conhece o programa.</p>
+        <a class="botao claro" href="baixar/Alo.exe" download>Baixar para Windows</a>
+        <p class="ficha">Windows 11, em computador com entrada de som azul (Line In), <span data-tamanho="baixar/Alo.exe">242 KB</span></p>
+      </article>
+    </div>
+  </section>
+
+  <section class="usar" aria-labelledby="t-usar">
+    <h2 id="t-usar">Usar</h2>
+    <ol class="passos">
+      <li><h3>Abra nos dois</h3><p>Com o celular e o computador na mesma rede, eles se encontram sozinhos. Na primeira vez, toque em <strong>Conectar</strong> no celular.</p></li>
+      <li><h3>Escolha o Microfone Alô</h3><p>Ele aparece na lista de microfones do Discord, do jogo ou da chamada.</p></li>
+      <li><h3>Toque no microfone</h3><p>Tela laranja quer dizer que você está no ar. Toque de novo para desligar.</p></li>
+    </ol>
+  </section>
+
+  <section class="duvidas" aria-labelledby="t-duvidas">
+    <h2 id="t-duvidas">Dúvidas</h2>
+    <div>
+      <details>
+        <summary>O celular não deixa instalar</summary>
+        <p>Em alguns Samsung, o Bloqueador automático impede apps de fora da loja. Desligue em Configurações, Segurança e privacidade, instale o Alô e ligue de novo.</p>
+      </details>
+      <details>
+        <summary>Os aparelhos não se encontram</summary>
+        <p>Confira se os dois estão na mesma rede; rede de visitantes costuma impedir. Se tiver VPN, desligue. O computador também aceita o IP que aparece embaixo, na tela do celular.</p>
+      </details>
+      <details>
+        <summary>Funciona com a tela do celular apagada?</summary>
+        <p>Sim. Com o microfone ligado, dá para apagar a tela ou trocar de app. Para desligar, toque de novo no microfone, use a notificação ou tire o Alô da lista de apps recentes.</p>
+      </details>
+      <details>
+        <summary>Onde escolho o microfone no Discord?</summary>
+        <p>Em Configurações de Usuário, Voz e Vídeo, Dispositivo de entrada: escolha <strong>Microfone Alô</strong>. Se ele não aparecer, feche o Discord por completo e abra de novo. Deixe a janela do Alô aberta enquanto fala.</p>
+      </details>
+      <details>
+        <summary>Funciona em qualquer computador?</summary>
+        <p>Não. O Alô usa a entrada de som azul (Line In) da placa‑mãe e o driver de som do próprio Windows. A maioria dos notebooks não tem essa entrada. Se faltar uma das duas coisas, o Alô avisa e não muda nada.</p>
+      </details>
+      <details>
+        <summary>Como desfaço tudo no Windows?</summary>
+        <p>Em Configurações, Aplicativos, Aplicativos instalados (ou Aplicativos e recursos), procure Alô e escolha Desinstalar. O microfone some e a entrada azul volta a servir para cabo; às vezes só depois de reiniciar.</p>
+      </details>
+      <details>
+        <summary>Alguém mais pode me ouvir?</summary>
+        <p>O celular só manda a voz para um computador que você aceitou, direto pela sua rede, sem passar pela internet. O som não é criptografado pelo app, então evite usar em rede pública.</p>
+      </details>
+    </div>
+  </section>
+</main>
+
+<footer><p>Alô, versão 1.1</p></footer>
+<script src="qr.js"></script>
+<script src="site.js"></script>
+</body>
+</html>

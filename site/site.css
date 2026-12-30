@@ -1,0 +1,123 @@
+/* As mesmas cores do app: nevoa parado, coral no ar. */
+:root {
+  --nevoa: #E8EFEE; --tinta: #10282D; --petroleo: #17454E; --coral: #FF5A3C; --branco: #FFF;
+  --lado: clamp(1.25rem, 5vw, 5rem);
+  color-scheme: light;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0; background: var(--nevoa); color: var(--tinta);
+  font: 400 1.0625rem/1.55 "Segoe UI Variable Text", "Segoe UI", Roboto, system-ui, sans-serif;
+}
+h1, h2, h3, p, ol { margin: 0; }
+h1, h2, h3 { font-family: "Segoe UI Variable Display", "Segoe UI", Roboto, system-ui, sans-serif; font-weight: 600; text-wrap: balance; }
+h1 { font-size: clamp(1.75rem, 8.6vw, 3.25rem); line-height: 1.08; letter-spacing: -.02em; }
+h1 span { display: block; }
+h2 { font-size: clamp(1.75rem, 1.4rem + 1.6vw, 2.75rem); line-height: 1.1; letter-spacing: -.015em; }
+h3 { font-size: 1.3125rem; line-height: 1.25; }
+:focus-visible { outline: 3px solid currentColor; outline-offset: 4px; border-radius: 6px; }
+
+/* Topo: o nome do app é a demonstração */
+.topo {
+  display: grid; gap: 1.25rem; padding: 2rem var(--lado) 3rem;
+  background: var(--nevoa); transition: background-color .22s;
+}
+.marca { position: relative; width: min(100%, 23rem); aspect-ratio: 400 / 244; }
+.marca svg { display: block; width: 100%; height: auto; overflow: visible; }
+.marca path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.letras { stroke: var(--tinta); stroke-width: 22; }
+.ondas { stroke: var(--petroleo); stroke-width: 11; }
+.ondas path { opacity: .12; }
+.ondas path:first-child { opacity: 1; }
+.bola { fill: var(--petroleo); transform-origin: 298px 160px; }
+.mic { stroke: var(--nevoa); stroke-width: 2; }
+.bola, .ondas, .mic { transition: fill .22s, stroke .22s; }
+/* área de toque em cima do "ô" */
+#mic {
+  position: absolute; left: 57%; top: 36.9%; width: 35%; aspect-ratio: 1;
+  border: 0; border-radius: 50%; background: none; cursor: pointer; -webkit-tap-highlight-color: transparent;
+}
+#mic:focus-visible { outline-color: var(--tinta); border-radius: 50%; }
+.marca:has(#mic:active) .bola { transform: scale(.95); }
+
+.chamada { max-width: 34rem; }
+.estado { font-weight: 600; margin-top: 1.25rem; }
+.resumo { margin-top: .875rem; font-size: 1.1875rem; line-height: 1.5; max-width: 28rem; }
+.botoes { display: grid; gap: .75rem; margin-top: 1.75rem; }
+.nota { margin-top: .875rem; font-size: 1rem; }
+
+.no-ar .topo { background: var(--coral); }
+.no-ar .ondas { stroke: var(--branco); }
+.no-ar .ondas path { opacity: .55; }
+.no-ar .bola { fill: var(--branco); }
+.no-ar .mic { stroke: var(--coral); }
+
+.botao {
+  display: flex; align-items: center; justify-content: center; min-height: 3.5rem; padding: .75rem 1.5rem;
+  border-radius: 16px; font-weight: 600; font-size: 1.0625rem; text-decoration: none; text-align: center;
+  background: var(--petroleo); color: var(--branco); transition: background-color .15s;
+}
+.botao:hover { background: #1F5560; }
+.botao:active { background: var(--tinta); }
+.botao:focus-visible { border-radius: 18px; outline-color: var(--tinta); }
+/* No aparelho da pessoa, o botão certo vem primeiro; o outro fica discreto */
+.em-android .topo .windows, .em-windows .topo .android, .em-iphone .topo .windows, .em-iphone .topo .android {
+  background: rgb(16 40 45 / .1); color: var(--tinta);
+}
+.em-android .topo .windows:hover, .em-windows .topo .android:hover, .em-iphone .topo .botao:hover { background: rgb(16 40 45 / .17); }
+.no-ar.em-android .topo .windows, .no-ar.em-windows .topo .android, .no-ar.em-iphone .topo .botao { background: rgb(255 255 255 / .25); }
+.no-ar.em-android .topo .windows:hover, .no-ar.em-windows .topo .android:hover, .no-ar.em-iphone .topo .botao:hover { background: rgb(255 255 255 / .38); }
+.em-windows .windows { order: -1; }
+
+.instalar { background: var(--petroleo); color: var(--nevoa); padding: 3.5rem var(--lado); }
+.aparelhos { display: grid; gap: 3.5rem; margin-top: 2rem; }
+.aparelhos ol { padding-left: 1.4em; margin-top: 1rem; display: grid; gap: .75rem; max-width: 32rem; }
+.aparelhos li::marker { font-weight: 600; }
+.por-que { margin-top: 1rem; max-width: 32rem; opacity: .82; }
+.botao.claro { background: var(--branco); color: var(--tinta); margin-top: 1.5rem; max-width: 22rem; }
+.botao.claro:hover { background: #D3E0DE; }
+.botao.claro:focus-visible { outline-color: var(--branco); }
+.ficha { margin-top: .75rem; font-size: 1rem; }
+.qr { display: none; }
+
+.usar, .duvidas { padding: 3.5rem var(--lado) 0; }
+.passos { list-style: none; counter-reset: p; padding: 0; margin-top: 2rem; display: grid; gap: 2rem; }
+.passos li { counter-increment: p; display: grid; grid-template: auto 1fr / 2.75rem 1fr; column-gap: 1rem; }
+.passos li::before {
+  content: counter(p); grid-row: span 2; width: 2.75rem; height: 2.75rem; border-radius: 50%;
+  display: grid; place-items: center; background: var(--petroleo); color: var(--branco); font-weight: 600; font-size: 1.125rem;
+}
+.passos li:last-child::before { background: var(--coral); color: var(--tinta); }
+.passos h3 { padding-top: .5rem; }
+.passos p { grid-column: 2; margin-top: .375rem; max-width: 26rem; }
+
+.duvidas > div { margin-top: 1.25rem; max-width: 46rem; }
+details { border-bottom: 1px solid rgb(16 40 45 / .2); }
+summary { padding: 1.125rem 0; font-weight: 600; font-size: 1.125rem; cursor: pointer; }
+details p { padding: 0 0 1.25rem 1.1rem; max-width: 40rem; }
+
+footer { padding: 3.5rem var(--lado) 2.5rem; }
+
+@media (min-width: 34rem) { .botoes { grid-template-columns: 1fr 1fr; } }
+
+@media (min-width: 56rem) {
+  .topo { grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: clamp(2rem, 6vw, 6rem); align-items: end; padding-block: clamp(3rem, 9vh, 7rem); }
+  .marca { width: 100%; max-width: 44rem; }
+  h1 { font-size: clamp(2.125rem, 4vw, 3.5rem); }
+  .instalar, .usar, .duvidas { padding-top: 5rem; }
+  .instalar { padding-bottom: 5rem; }
+  .aparelhos { grid-template-columns: 1fr 1fr; gap: clamp(2rem, 6vw, 6rem); margin-top: 2.5rem; }
+  .passos { grid-template-columns: repeat(3, 1fr); gap: 2.5rem; }
+  .duvidas { display: grid; grid-template-columns: 1fr 2fr; gap: 2rem; }
+  .duvidas > div { margin-top: -.75rem; }
+}
+
+/* O código só ajuda quem está no computador */
+@media (min-width: 56rem) and (hover: hover) {
+  .qr:not([hidden]) { display: grid; grid-template-columns: 8.5rem 1fr; gap: 1.25rem; align-items: center; margin-top: 2rem; max-width: 30rem; }
+  .qr svg { display: block; width: 100%; background: var(--branco); border-radius: 12px; }
+  .qr span { font-weight: 600; overflow-wrap: anywhere; }
+}
+
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; scroll-behavior: auto !important; } }

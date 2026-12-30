@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="coral">#FF5A3C</color>
+    <color name="mist">#E8EFEE</color>
+
+    <style name="Alo" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/mist</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowDrawsSystemBarBackgrounds">true</item>
+        <item name="android:colorAccent">#17454E</item>
+    </style>
+
+    <string name="app_name">Alô</string>
+    <string name="channel">Microfone ligado</string>
+    <string name="searching">Procurando o computador</string>
+    <string name="searching_detail">Abra o Alô no PC, na mesma rede Wi‑Fi.</string>
+    <string name="no_wifi">Sem Wi‑Fi</string>
+    <string name="no_wifi_detail">Conecte o celular à mesma rede do computador.</string>
+    <string name="ask">Conectar a %1$s?</string>
+    <string name="ask_detail">Esse computador vai ouvir você sempre que o microfone estiver ligado.</string>
+    <string name="connect">Conectar</string>
+    <string name="not_now">Agora não</string>
+    <string name="ready">Pronto para falar</string>
+    <string name="ready_detail">Conectado a %1$s.\nToque no microfone para começar.</string>
+    <string name="live">No ar</string>
+    <string name="live_detail">Sua voz está indo para %1$s.</string>
+    <string name="reconnecting">Reconectando…</string>
+    <string name="reconnecting_detail">A voz volta sozinha quando o PC responder.</string>
+    <string name="tap_to_stop">Toque no microfone para desligar</string>
+    <string name="denied">Microfone sem permissão</string>
+    <string name="denied_detail">Permita o microfone nas configurações do Alô.</string>
+    <string name="open_settings">Abrir configurações</string>
+    <string name="failed">O microfone não ligou</string>
+    <string name="failed_detail">Feche outros apps que usam o microfone e toque de novo.</string>
+    <string name="turn_on">Ligar microfone</string>
+    <string name="turn_off">Desligar microfone</string>
+    <string name="my_ip">IP deste celular: %1$s</string>
+</resources>
