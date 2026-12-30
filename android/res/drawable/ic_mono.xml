@@ -1,0 +1,12 @@
+<!-- O botão do app em uma cor só, para os ícones temáticos: o círculo vira contorno, senão o microfone some dentro dele -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <path android:strokeColor="#FFFFFF" android:strokeWidth="3"
+        android:pathData="M33.5,60 A20.5,20.5 0 1 1 74.5,60 A20.5,20.5 0 1 1 33.5,60 Z"/>
+    <path android:fillColor="#FFFFFF"
+        android:pathData="M54,46.5 A4.8,4.8 0 0 1 58.8,51.3 V59.2 A4.8,4.8 0 0 1 49.2,59.2 V51.3 A4.8,4.8 0 0 1 54,46.5 Z"/>
+    <path android:strokeColor="#FFFFFF" android:strokeWidth="3" android:strokeLineCap="round" android:strokeLineJoin="round"
+        android:pathData="M44,58.5 A10,10 0 0 0 64,58.5 M54,68.5 V73.5 M49.5,74 H58.5"/>
+    <path android:strokeColor="#FFFFFF" android:strokeWidth="6" android:strokeLineCap="round"
+        android:pathData="M34.91,35.57 A31,31 0 0 1 73.09,35.57"/>
+</vector>
