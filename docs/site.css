@@ -1,7 +1,8 @@
-/* As mesmas cores do app: nevoa parado, coral no ar. */
+/* As mesmas cores do app e do ícone */
 :root {
   --nevoa: #E8EFEE; --tinta: #10282D; --petroleo: #17454E; --coral: #FF5A3C; --branco: #FFF;
-  --lado: clamp(1.25rem, 5vw, 5rem);
+  /* O fundo vai de ponta a ponta; o conteúdo para em 72rem e fica no meio da tela */
+  --lado: max(clamp(1.25rem, 5vw, 5rem), (100% - 72rem) / 2);
   color-scheme: light;
 }
 * { box-sizing: border-box; }
@@ -18,40 +19,21 @@ h2 { font-size: clamp(1.75rem, 1.4rem + 1.6vw, 2.75rem); line-height: 1.1; lette
 h3 { font-size: 1.3125rem; line-height: 1.25; }
 :focus-visible { outline: 3px solid currentColor; outline-offset: 4px; border-radius: 6px; }
 
-/* Topo: o nome do app é a demonstração */
-.topo {
-  display: grid; gap: 1.25rem; padding: 2rem var(--lado) 3rem;
-  background: var(--nevoa); transition: background-color .22s;
-}
-.marca { position: relative; width: min(100%, 23rem); aspect-ratio: 400 / 244; }
+.topo { display: grid; gap: 2rem; padding: 2rem var(--lado) 3rem; }
+.marca { width: min(100%, 23rem); }
 .marca svg { display: block; width: 100%; height: auto; overflow: visible; }
 .marca path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
 .letras { stroke: var(--tinta); stroke-width: 22; }
-.ondas { stroke: var(--petroleo); stroke-width: 11; }
-.ondas path { opacity: .12; }
-.ondas path:first-child { opacity: 1; }
-.bola { fill: var(--petroleo); transform-origin: 298px 160px; }
-.mic { stroke: var(--nevoa); stroke-width: 2; }
-.bola, .ondas, .mic { transition: fill .22s, stroke .22s; }
-/* área de toque em cima do "ô" */
-#mic {
-  position: absolute; left: 57%; top: 36.9%; width: 35%; aspect-ratio: 1;
-  border: 0; border-radius: 50%; background: none; cursor: pointer; -webkit-tap-highlight-color: transparent;
-}
-#mic:focus-visible { outline-color: var(--tinta); border-radius: 50%; }
-.marca:has(#mic:active) .bola { transform: scale(.95); }
+.ondas { stroke: var(--coral); stroke-width: 11; }
+.ondas path:nth-child(2) { opacity: .5; }
+.ondas path:nth-child(3) { opacity: .22; }
+.bola { fill: var(--petroleo); }
+.marca .mic { stroke: var(--nevoa); stroke-width: 2; }
 
 .chamada { max-width: 34rem; }
-.estado { font-weight: 600; margin-top: 1.25rem; }
 .resumo { margin-top: .875rem; font-size: 1.1875rem; line-height: 1.5; max-width: 28rem; }
 .botoes { display: grid; gap: .75rem; margin-top: 1.75rem; }
 .nota { margin-top: .875rem; font-size: 1rem; }
-
-.no-ar .topo { background: var(--coral); }
-.no-ar .ondas { stroke: var(--branco); }
-.no-ar .ondas path { opacity: .55; }
-.no-ar .bola { fill: var(--branco); }
-.no-ar .mic { stroke: var(--coral); }
 
 .botao {
   display: flex; align-items: center; justify-content: center; min-height: 3.5rem; padding: .75rem 1.5rem;
@@ -66,8 +48,6 @@ h3 { font-size: 1.3125rem; line-height: 1.25; }
   background: rgb(16 40 45 / .1); color: var(--tinta);
 }
 .em-android .topo .windows:hover, .em-windows .topo .android:hover, .em-iphone .topo .botao:hover { background: rgb(16 40 45 / .17); }
-.no-ar.em-android .topo .windows, .no-ar.em-windows .topo .android, .no-ar.em-iphone .topo .botao { background: rgb(255 255 255 / .25); }
-.no-ar.em-android .topo .windows:hover, .no-ar.em-windows .topo .android:hover, .no-ar.em-iphone .topo .botao:hover { background: rgb(255 255 255 / .38); }
 .em-windows .windows { order: -1; }
 
 .instalar { background: var(--petroleo); color: var(--nevoa); padding: 3.5rem var(--lado); }
@@ -102,8 +82,8 @@ footer { padding: 3.5rem var(--lado) 2.5rem; }
 @media (min-width: 34rem) { .botoes { grid-template-columns: 1fr 1fr; } }
 
 @media (min-width: 56rem) {
-  .topo { grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: clamp(2rem, 6vw, 6rem); align-items: end; padding-block: clamp(3rem, 9vh, 7rem); }
-  .marca { width: 100%; max-width: 44rem; }
+  .topo { grid-template-columns: 1fr 1fr; gap: clamp(2rem, 6vw, 6rem); align-items: center; padding-block: clamp(3.5rem, 12vh, 8rem); }
+  .marca { width: 100%; }
   h1 { font-size: clamp(2.125rem, 4vw, 3.5rem); }
   .instalar, .usar, .duvidas { padding-top: 5rem; }
   .instalar { padding-bottom: 5rem; }
@@ -112,6 +92,9 @@ footer { padding: 3.5rem var(--lado) 2.5rem; }
   .duvidas { display: grid; grid-template-columns: 1fr 2fr; gap: 2rem; }
   .duvidas > div { margin-top: -.75rem; }
 }
+
+/* Monitor grande: tudo cresce junto */
+@media (min-width: 110rem) { :root { font-size: 118.75%; } }
 
 /* O código só ajuda quem está no computador */
 @media (min-width: 56rem) and (hover: hover) {

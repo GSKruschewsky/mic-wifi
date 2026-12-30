@@ -21,37 +21,6 @@
     } catch { /* sem resposta do GitHub, a página só não mostra esses detalhes */ }
   })();
 
-  // Demonstração: o "ô" funciona como o botão do app
-  const ondas = [...$('ondas').children], bola = $('bola'), botao = $('mic'), estado = $('estado');
-  const parado = matchMedia('(prefers-reduced-motion: reduce)');
-  let noAr = false, voz = 0, quadro = 0, inicio = 0;
-
-  function fala(t) { // imita o ritmo de alguém falando: sílabas dentro de frases
-    const frase = Math.max(0, Math.sin(t * 1.1) + .55), silaba = .5 + .5 * Math.sin(t * 17 + 2 * Math.sin(t * 5));
-    return Math.min(1, frase * silaba);
-  }
-
-  function animar(agora) {
-    const t = (agora - inicio) / 1000, meta = noAr ? fala(t) : 0;
-    voz += (meta - voz) * (meta > voz ? .4 : .14);
-    ondas.forEach((o, i) => {
-      if (noAr) o.style.opacity = .3 + .7 * Math.max(0, Math.min(1, voz * 3.2 - i));
-      else o.style.opacity = '';
-    });
-    bola.style.transform = voz > .01 ? `scale(${1 + voz * .05})` : '';
-    if (noAr || voz > .01) quadro = requestAnimationFrame(animar);
-  }
-
-  botao.addEventListener('click', () => {
-    noAr = !noAr;
-    raiz.classList.toggle('no-ar', noAr);
-    botao.setAttribute('aria-pressed', noAr);
-    estado.textContent = noAr ? 'No ar (demonstração)' : 'Toque no microfone para ver';
-    document.querySelector('meta[name=theme-color]').content = noAr ? '#FF5A3C' : '#E8EFEE';
-    cancelAnimationFrame(quadro);
-    if (!parado.matches) { inicio = performance.now(); quadro = requestAnimationFrame(animar); }
-  });
-
   // QR code para quem abriu no computador
   (async () => {
     let endereco = location.origin + location.pathname;
