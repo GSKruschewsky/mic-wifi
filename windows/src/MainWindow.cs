@@ -229,10 +229,12 @@ namespace Alo
             Key key = e.Key == Key.System ? e.SystemKey : e.Key == Key.ImeProcessed ? e.ImeProcessedKey
                     : e.Key == Key.DeadCharProcessed ? e.DeadCharProcessedKey : e.Key;
             if (Shortcut.IsModifier(key)) return;
-            bool clear = key == Key.Delete && Keyboard.Modifiers == ModifierKeys.None;
+            ModifierKeys held = Keyboard.Modifiers;             // o WPF não conta a tecla Windows aqui
+            if (Keyboard.IsKeyDown(Key.LWin) || Keyboard.IsKeyDown(Key.RWin)) held |= ModifierKeys.Windows;
+            bool clear = key == Key.Delete && held == ModifierKeys.None;
             if (key != Key.Escape)
             {
-                Shortcut chosen = clear ? null : Shortcut.From(Keyboard.Modifiers, key);
+                Shortcut chosen = clear ? null : Shortcut.From(held, key);
                 if (chosen == null && !clear)
                 {
                     shortcutHint = "Use com Ctrl ou Alt, ou uma tecla F1 a F11";
