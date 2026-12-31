@@ -87,6 +87,24 @@ namespace Alo
         }
 
         /// <summary>
+        /// O Alô consta nos aplicativos instalados do Windows: o microfone foi criado por ele e não foi desinstalado.
+        /// Nulo se o Windows não deixou conferir: aí ninguém conclui nada.
+        /// </summary>
+        public static bool? Installed
+        {
+            get
+            {
+                try { using (RegistryKey k = Registry.LocalMachine.OpenSubKey(UninstallKey)) return k != null; }
+                catch (IOException) { return null; }
+                catch (UnauthorizedAccessException) { return null; }
+                catch (System.Security.SecurityException) { return null; }
+            }
+        }
+
+        /// <summary>O que o app faz quando a desinstalação dá certo (ver App.Main). Aqui dentro ninguém sabe de janela nem de lista do Windows.</summary>
+        internal static Action Uninstalled;
+
+        /// <summary>
         /// Quando a criação ficou para depois de reiniciar o PC, o cabo aparece com o Alô fechado, e o Windows pode passar
         /// a mandar o som do PC para ele. Ao abrir, o Alô devolve o som para onde estava anotado. Não precisa de administrador.
         /// </summary>
@@ -532,7 +550,12 @@ namespace Alo
                         + (cable ? "\n\nO VB-CABLE, que o Alô instalou para fazer o microfone, sai junto." : ""),
                         "Alô", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return SetupResult.Cancelled;
             }
-            if (!IsAdmin) return RunElevated(UninstallArgument + " --sim");
+            if (!IsAdmin)
+            {
+                SetupResult done = RunElevated(UninstallArgument + " --sim");
+                if (done == SetupResult.Ok || done == SetupResult.Restart) Forget();
+                return done;
+            }
             SetupResult result;
             using (new OneAtATime()) result = RemoveNow();
             if (result == SetupResult.Failed)
@@ -546,6 +569,7 @@ namespace Alo
             }
             else
             {
+                Forget();
                 KeepLog();                                      // antes do aviso: quem reinicia sem fechá-lo também fica com a cópia
                 MessageBox.Show(result == SetupResult.Ok ? "O Microfone Alô foi removido."
                     : "O Microfone Alô foi removido.\n\nO Windows termina a remoção quando o computador reiniciar. Reinicie antes de instalar o Alô de novo.",
@@ -553,6 +577,17 @@ namespace Alo
                 DeleteFolder();
             }
             return result;
+        }
+
+        /// <summary>
+        /// Desinstalado, o Alô deixa de abrir com o Windows, e o que estiver aberto (talvez só no ícone perto do relógio) fecha.
+        /// As duas coisas são de quem usa o PC, que pode não ser o administrador que o Windows pediu: por isso quem chamou a
+        /// desinstalação também faz isto, depois que a parte de administrador termina. Se não der, a desinstalação vale igual.
+        /// </summary>
+        static void Forget()
+        {
+            try { if (Uninstalled != null) Uninstalled(); }
+            catch (Exception) { }
         }
 
         /// <summary>O registro do que foi feito sai junto com a pasta: fica uma cópia na pasta temporária, para dar para conferir depois.</summary>

@@ -71,48 +71,160 @@
         </Setter.Value>
       </Setter>
     </Style>
+
+    <!-- Liga e desliga: o texto à esquerda, a chave à direita, e a linha inteira clica. -->
+    <Style x:Key="Switch" TargetType="CheckBox">
+      <Setter Property="Foreground" Value="#10282D"/>
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="Margin" Value="-8,0"/>
+      <Setter Property="FocusVisualStyle" Value="{StaticResource Focus}"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="CheckBox">
+            <Grid Background="#0010282D" Height="40">
+              <ContentPresenter Margin="8,0,60,0" VerticalAlignment="Center"/>
+              <Border x:Name="Pill" Width="40" Height="22" CornerRadius="11" Background="#3310282D" Margin="0,0,8,0"
+                      HorizontalAlignment="Right" VerticalAlignment="Center">
+                <Ellipse x:Name="Knob" Width="16" Height="16" Fill="White" Margin="3,0" HorizontalAlignment="Left"/>
+              </Border>
+            </Grid>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsChecked" Value="True">
+                <Setter TargetName="Pill" Property="Background" Value="#17454E"/>
+                <Setter TargetName="Knob" Property="HorizontalAlignment" Value="Right"/>
+              </Trigger>
+              <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.4"/></Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+
+    <Style x:Key="Level" TargetType="Slider">
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="FocusVisualStyle" Value="{StaticResource Focus}"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Slider">
+            <Grid Background="#0010282D" Height="26">
+              <Border Height="4" CornerRadius="2" Background="#3310282D" Margin="8,0" VerticalAlignment="Center"/>
+              <Track x:Name="PART_Track" Margin="8,0">
+                <Track.DecreaseRepeatButton>
+                  <RepeatButton Command="Slider.DecreaseLarge" Focusable="False">
+                    <RepeatButton.Template>
+                      <ControlTemplate TargetType="RepeatButton">
+                        <!-- a parte cheia vai até o meio da bolinha -->
+                        <Border Background="#0010282D">
+                          <Border Height="4" CornerRadius="2" Background="#17454E" Margin="0,0,-9,0" VerticalAlignment="Center"/>
+                        </Border>
+                      </ControlTemplate>
+                    </RepeatButton.Template>
+                  </RepeatButton>
+                </Track.DecreaseRepeatButton>
+                <Track.IncreaseRepeatButton>
+                  <RepeatButton Command="Slider.IncreaseLarge" Focusable="False">
+                    <RepeatButton.Template>
+                      <ControlTemplate TargetType="RepeatButton"><Border Background="#0010282D"/></ControlTemplate>
+                    </RepeatButton.Template>
+                  </RepeatButton>
+                </Track.IncreaseRepeatButton>
+                <Track.Thumb>
+                  <Thumb>
+                    <Thumb.Template>
+                      <ControlTemplate TargetType="Thumb"><Ellipse Width="18" Height="18" Fill="#17454E"/></ControlTemplate>
+                    </Thumb.Template>
+                  </Thumb>
+                </Track.Thumb>
+              </Track>
+            </Grid>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.4"/></Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+
+    <Style x:Key="Section" TargetType="TextBlock">
+      <Setter Property="FontFamily" Value="Segoe UI Semibold"/>
+      <Setter Property="FontSize" Value="12"/>
+      <Setter Property="Opacity" Value="0.65"/>
+    </Style>
   </Grid.Resources>
 
   <Grid.RowDefinitions>
     <RowDefinition Height="48"/>
-    <RowDefinition Height="248"/>
-    <RowDefinition Height="104"/>
     <RowDefinition Height="*"/>
   </Grid.RowDefinitions>
 
-  <TextBlock Text="Alô" FontFamily="Segoe UI" FontWeight="Bold" FontSize="19" Margin="24,0,0,0" VerticalAlignment="Center"/>
+  <TextBlock x:Name="Brand" Text="Alô" FontFamily="Segoe UI" FontWeight="Bold" FontSize="19" Margin="24,0,0,0" VerticalAlignment="Center"/>
   <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top">
+    <Button x:Name="Gear" Style="{StaticResource Caption}" FontSize="14" Content="&#xE713;" AutomationProperties.Name="Ajustes"/>
     <Button x:Name="Minimize" Style="{StaticResource Caption}" Content="&#xE921;" AutomationProperties.Name="Minimizar"/>
     <Button x:Name="Close" Style="{StaticResource Caption}" Content="&#xE8BB;" AutomationProperties.Name="Fechar"/>
   </StackPanel>
 
-  <Border x:Name="OrbPlace" Grid.Row="1"/>
+  <Grid x:Name="MainPage" Grid.Row="1">
+    <Grid.RowDefinitions>
+      <RowDefinition Height="248"/>
+      <RowDefinition Height="104"/>
+      <RowDefinition Height="*"/>
+    </Grid.RowDefinitions>
 
-  <StackPanel Grid.Row="2" Margin="28,18,28,0">
-    <TextBlock x:Name="Title" FontFamily="Segoe UI Semibold" FontSize="25" TextAlignment="Center" TextTrimming="CharacterEllipsis"
-               AutomationProperties.LiveSetting="Polite"/>
-    <TextBlock x:Name="Subtitle" Margin="0,6,0,0" TextAlignment="Center" TextWrapping="Wrap" LineHeight="20"/>
-  </StackPanel>
+    <Border x:Name="OrbPlace"/>
 
-  <Grid Grid.Row="3" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,4,0,0">
-    <Button x:Name="RetryButton" Style="{StaticResource Primary}" Content="Pedir de novo" Visibility="Collapsed"/>
-    <StackPanel x:Name="CreatePanel" Visibility="Collapsed">
-      <Button x:Name="CreateButton" Style="{StaticResource Primary}" Content="Criar microfone" HorizontalAlignment="Center"/>
-      <Button x:Name="CableLink" Style="{StaticResource Link}" FontSize="12" HorizontalAlignment="Center" Margin="0,2,0,0"
-              Content="VB-CABLE, donationware da VB-Audio: www.vb-cable.com"
-              AutomationProperties.HelpText="O microfone é feito pelo VB-CABLE, da VB-Audio, mantido por doações. Abre o site dele."/>
+    <StackPanel Grid.Row="1" Margin="28,18,28,0">
+      <TextBlock x:Name="Title" FontFamily="Segoe UI Semibold" FontSize="25" TextAlignment="Center" TextTrimming="CharacterEllipsis"
+                 AutomationProperties.LiveSetting="Polite"/>
+      <TextBlock x:Name="Subtitle" Margin="0,6,0,0" TextAlignment="Center" TextWrapping="Wrap" LineHeight="20"/>
     </StackPanel>
-    <Button x:Name="AddressLink" Style="{StaticResource Link}" Content="Não encontrou? Digite o IP do celular" Visibility="Collapsed"/>
-    <StackPanel x:Name="MutePanel" Visibility="Collapsed">
-      <Button x:Name="MuteButton" Style="{StaticResource Primary}" Content="Silenciar" HorizontalAlignment="Center"/>
-      <Button x:Name="ShortcutLink" Style="{StaticResource Link}" HorizontalAlignment="Center" Margin="0,2,0,0"/>
+
+    <Grid Grid.Row="2" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,4,0,0">
+      <Button x:Name="RetryButton" Style="{StaticResource Primary}" Content="Pedir de novo" Visibility="Collapsed"/>
+      <Button x:Name="CreateButton" Style="{StaticResource Primary}" Content="Criar microfone" Visibility="Collapsed"/>
+      <Button x:Name="AddressLink" Style="{StaticResource Link}" Content="Não encontrou? Digite o IP do celular" Visibility="Collapsed"/>
+      <StackPanel x:Name="MutePanel" Visibility="Collapsed">
+        <Button x:Name="MuteButton" Style="{StaticResource Primary}" Content="Silenciar" HorizontalAlignment="Center"/>
+        <Button x:Name="ShortcutLink" Style="{StaticResource Link}" HorizontalAlignment="Center" Margin="0,2,0,0"/>
+      </StackPanel>
+      <StackPanel x:Name="AddressRow" Orientation="Horizontal" Visibility="Collapsed">
+        <Border Background="White" CornerRadius="11" Height="40" Width="176" Margin="0,0,8,0">
+          <TextBox x:Name="AddressBox" BorderThickness="0" Background="Transparent" Foreground="#10282D" Padding="12,0"
+                   VerticalContentAlignment="Center" MaxLength="15" AutomationProperties.Name="IP do celular"/>
+        </Border>
+        <Button x:Name="AddressButton" Style="{StaticResource Primary}" Content="Conectar"/>
+      </StackPanel>
+    </Grid>
+  </Grid>
+
+  <Grid x:Name="SettingsPage" Grid.Row="1" Visibility="Collapsed">
+    <StackPanel Margin="24,12,24,0">
+      <TextBlock Text="Microfone" Style="{StaticResource Section}"/>
+      <Grid Margin="0,12,0,0">
+        <Grid.Style>
+          <Style TargetType="Grid">
+            <Style.Triggers>
+              <DataTrigger Binding="{Binding IsEnabled, ElementName=VolumeSlider}" Value="False"><Setter Property="Opacity" Value="0.4"/></DataTrigger>
+            </Style.Triggers>
+          </Style>
+        </Grid.Style>
+        <TextBlock Text="Volume"/>
+        <TextBlock x:Name="VolumeText" HorizontalAlignment="Right"/>
+      </Grid>
+      <Slider x:Name="VolumeSlider" Style="{StaticResource Level}" Margin="-8,4,-8,0" Minimum="10" Maximum="50" TickFrequency="1"
+              IsSnapToTickEnabled="True" SmallChange="1" LargeChange="5" IsMoveToPointEnabled="True"
+              AutomationProperties.Name="Volume do microfone"/>
+      <CheckBox x:Name="NoiseSwitch" Style="{StaticResource Switch}" Margin="-8,6,-8,0" Content="Redução de ruído"/>
+      <!-- altura de duas linhas: nada embaixo muda de lugar quando o texto troca -->
+      <TextBlock x:Name="AdjustHint" FontSize="12" Opacity="0.75" TextWrapping="Wrap" LineHeight="16" Height="32"/>
+
+      <TextBlock Text="Computador" Style="{StaticResource Section}" Margin="0,20,0,0"/>
+      <CheckBox x:Name="StartupSwitch" Style="{StaticResource Switch}" Margin="-8,4,-8,0" Content="Abrir com o Windows"/>
+      <CheckBox x:Name="TraySwitch" Style="{StaticResource Switch}" Content="Continuar aberto ao fechar a janela"
+                AutomationProperties.HelpText="O Alô fica perto do relógio, às vezes atrás da setinha ^. Para sair de vez, clique nele com o botão direito."/>
+      <TextBlock FontSize="12" Opacity="0.75" TextWrapping="Wrap" LineHeight="16"
+                 Text="O Alô fica perto do relógio, às vezes atrás da setinha ^. Para sair de vez, clique nele com o botão direito."/>
     </StackPanel>
-    <StackPanel x:Name="AddressRow" Orientation="Horizontal" Visibility="Collapsed">
-      <Border Background="White" CornerRadius="11" Height="40" Width="176" Margin="0,0,8,0">
-        <TextBox x:Name="AddressBox" BorderThickness="0" Background="Transparent" Foreground="#10282D" Padding="12,0"
-                 VerticalContentAlignment="Center" MaxLength="15" AutomationProperties.Name="IP do celular"/>
-      </Border>
-      <Button x:Name="AddressButton" Style="{StaticResource Primary}" Content="Conectar"/>
-    </StackPanel>
+    <TextBlock x:Name="VersionText" FontSize="12" Opacity="0.6" Margin="24,0,0,18" HorizontalAlignment="Left" VerticalAlignment="Bottom"/>
   </Grid>
 </Grid>

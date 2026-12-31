@@ -24,7 +24,10 @@ final class Link {
     static final int RATE = 48000;
     static final int FRAME = 480; // 10 ms
 
-    private static final byte DISCOVER = 1, HERE = 2, HELLO = 3, STATE = 4, AUDIO = 5, BYE = 6, MUTE = 7;
+    /** Volume da voz, em décimos: 10 é o normal (100%) e 50 o máximo (500%). */
+    static final int VOLUME_MIN = 10, VOLUME_MAX = 50;
+
+    private static final byte DISCOVER = 1, HERE = 2, HELLO = 3, STATE = 4, AUDIO = 5, BYE = 6, MUTE = 7, ADJUST = 8;
     private static final int HEADER = 5;
     private static final byte ASKING = 0, ACCEPTED = 1, REFUSED = 2, BUSY = 3;
     private static final long LOST_AFTER_MS = 5000, ASK_EXPIRES_MS = 3000;
@@ -36,6 +39,8 @@ final class Link {
         void trust(String computerId);
         /** Algo mudou; chamado na thread da rede. */
         void onLinkChanged();
+        /** O PC mudou o volume ou a redução de ruído; chamado na thread da rede, antes do onLinkChanged. É aqui que se guarda. */
+        default void onAdjusted(int volume, boolean noise) { }
     }
 
     /** Só para testes: escuta apenas neste endereço. Nulo = todas as redes. */
@@ -45,6 +50,8 @@ final class Link {
     private final byte[] name;
     private final Set<String> refused = new HashSet<>();
     private final Object sending = new Object(); // dois STATE seguidos saem na ordem certa
+    private final Object telling = new Object(); // um aviso de cada vez (ver tell)
+    private int owed;                            // quantos STATE o aviso ainda vai mandar; 0 = nenhum aviso em curso
     private final byte[] audio = new byte[HEADER + 4 + FRAME * 2];
     private volatile boolean running = true;
     private volatile DatagramSocket socket;
@@ -52,6 +59,9 @@ final class Link {
     private volatile boolean muted;  // só vale com o microfone ligado
     private volatile byte muteOrder; // número do último pedido de mudo do PC, devolvido a ele como recibo
     private volatile byte pcStatus;  // o que o PC (conectado ou perguntando) contou de si no último HELLO; 0 = pronto para ouvir
+    private volatile byte volume = VOLUME_MIN; // quem aumenta a voz é o Voice, antes de mandar; aqui fica só o número
+    private volatile boolean noise;  // redução de ruído ligada
+    private volatile byte adjustOrder; // número do último pedido de ajuste do PC, devolvido a ele como recibo
     private volatile boolean reopen;
 
     // Protegidos por "this"
@@ -134,13 +144,10 @@ final class Link {
         host.onLinkChanged();
     }
 
-    /** Avisa o PC na hora quando o microfone liga ou desliga. Não chamar na thread da tela. */
+    /** Avisa o PC na hora quando o microfone liga ou desliga, e repete: um aviso perdido no Wi-Fi não atrasa a tela de lá. */
     void setMic(boolean on) {
         micOn = on;
-        InetSocketAddress to;
-        synchronized (this) { to = peer; }
-        DatagramSocket s = socket;
-        if (to != null && s != null) sendState(s, ACCEPTED, to);
+        tell();
     }
 
     /** Com o microfone ligado, a pessoa calou a voz aqui ou no PC. */
@@ -155,15 +162,58 @@ final class Link {
     /** Pode ser chamado na thread da tela: vale na hora, e o aviso ao PC sai em outra thread. */
     void setMuted(boolean on) {
         muted = on;
+        tell();
+    }
+
+    /** Volume da voz, em décimos: de VOLUME_MIN (normal) a VOLUME_MAX. */
+    int volume() { return volume; }
+
+    /** Redução de ruído ligada. */
+    boolean noise() { return noise; }
+
+    /** Os ajustes guardados de outro uso, postos de volta ao abrir o app: ninguém é avisado. */
+    synchronized void restore(int volume, boolean noise) {
+        this.volume = clamp(volume);
+        this.noise = noise;
+    }
+
+    /**
+     * A pessoa mexeu no volume aqui no celular. Pode ser chamado na thread da tela, como o setMuted. Cada ajuste tem o
+     * seu pedido, e não os dois juntos: assim, mexer num deles nunca desfaz o que o PC acabou de pedir para o outro.
+     */
+    void setVolume(int volume) {
+        synchronized (this) { this.volume = clamp(volume); }
+        tell();
+    }
+
+    /** A pessoa ligou ou desligou a redução de ruído aqui no celular. */
+    void setNoise(boolean on) {
+        synchronized (this) { noise = on; }
+        tell();
+    }
+
+    private static byte clamp(int volume) { return (byte) Math.max(VOLUME_MIN, Math.min(VOLUME_MAX, volume)); }
+
+    /**
+     * Conta ao PC o que mudou aqui, três vezes: se um aviso se perder no Wi-Fi, o PC não fica com a tela errada.
+     * Arrastar o volume chama isto muitas vezes seguidas: uma thread só dá conta, sempre com o valor mais novo.
+     */
+    private void tell() {
+        synchronized (telling) {
+            boolean busy = owed > 0;
+            owed = 3;
+            if (busy) return;
+        }
         new Thread(() -> {
-            for (int i = 0; i < 3; i++) { // repete: se um se perder no Wi-Fi, o PC não fica com a tela errada
+            while (true) {
                 InetSocketAddress to;
                 synchronized (this) { to = peer; }
                 DatagramSocket s = socket;
                 if (to != null && s != null) sendState(s, ACCEPTED, to);
+                synchronized (telling) { if (--owed <= 0) { owed = 0; return; } }
                 pause(60);
             }
-        }, "alo-mudo").start();
+        }, "alo-aviso").start();
     }
 
     /** Envia 10 ms de voz. No mudo, ou enquanto o PC não consegue ouvir, nada sai do celular. */
@@ -255,6 +305,28 @@ final class Link {
             }
             sendState(s, ACCEPTED, from);
             if (changed) host.onLinkChanged();
+        } else if (p[4] == ADJUST && size >= HEADER + 20) {
+            boolean changed = false;
+            int nowVolume;
+            boolean nowNoise;
+            synchronized (this) {
+                if (!hex(p, HEADER + 4).equals(peerId)) return;
+                if ((byte) (p[5] - adjustOrder) > 0) { // repetido ou atrasado só recebe o recibo
+                    adjustOrder = p[5];
+                    byte wantVolume = (p[6] & 1) != 0 ? clamp(p[7] & 0xFF) : volume;
+                    boolean wantNoise = (p[6] & 2) != 0 ? p[8] != 0 : noise;
+                    changed = wantVolume != volume || wantNoise != noise;
+                    volume = wantVolume;
+                    noise = wantNoise;
+                }
+                nowVolume = volume;
+                nowNoise = noise;
+            }
+            sendState(s, ACCEPTED, from);
+            if (changed) {
+                host.onAdjusted(nowVolume, nowNoise);
+                host.onLinkChanged();
+            }
         } else if (p[4] == BYE && size >= HEADER + 16) {
             boolean changed = false;
             synchronized (this) {
@@ -310,14 +382,21 @@ final class Link {
     }
 
     private void sendState(DatagramSocket s, byte status, InetSocketAddress to) {
-        byte[] p = new byte[HEADER + 3 + name.length + 2];
+        byte[] p = new byte[HEADER + 3 + name.length + 5];
         header(p, STATE);
         p[5] = status;
         putName(p, 7);
+        int at = p.length - 5; // o fim foi crescendo com as versões: um Alô de PC antigo lê só até onde conhece
         synchronized (sending) {
-            p[6] = (byte) (micOn ? 1 : 0);
-            p[p.length - 2] = (byte) (muted ? 1 : 0);
-            p[p.length - 1] = muteOrder;
+            // Lidos de uma vez: um recibo nunca sai junto com o valor de antes do pedido.
+            synchronized (this) {
+                p[6] = (byte) (micOn ? 1 : 0);
+                p[at] = (byte) (muted ? 1 : 0);
+                p[at + 1] = muteOrder;
+                p[at + 2] = volume;
+                p[at + 3] = (byte) (noise ? 1 : 0);
+                p[at + 4] = adjustOrder;
+            }
             send(s, p, p.length, to);
         }
     }

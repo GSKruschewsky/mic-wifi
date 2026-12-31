@@ -46,4 +46,11 @@
     <string name="turn_on">Ligar microfone</string>
     <string name="turn_off">Desligar microfone</string>
     <string name="my_ip">IP deste celular: %1$s</string>
+    <string name="adjustments">Ajustes</string>
+    <string name="adjustments_title">Ajustes do microfone</string>
+    <string name="volume">Volume</string>
+    <string name="percent">%1$d%%</string>
+    <string name="noise">Redução de ruído</string>
+    <string name="noise_detail">Tira o ruído de fundo. Pode mudar um pouco o som da voz.</string>
+    <string name="adjustments_note">Também dá para mexer pelo Alô do PC.</string>
 </resources>

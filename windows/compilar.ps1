@@ -7,7 +7,7 @@ $out = if ($Saida) { $Saida } else { Join-Path (Split-Path $PSScriptRoot) 'pront
 if (-not (Test-Path "$PSScriptRoot\alo.ico")) { & "$PSScriptRoot\icone.ps1" }
 New-Item -ItemType Directory -Force (Split-Path $out) | Out-Null
 $refs = 'WPF\PresentationCore.dll', 'WPF\PresentationFramework.dll', 'WPF\WindowsBase.dll', 'System.Xaml.dll', 'System.dll', 'System.Core.dll',
-    'System.ServiceProcess.dll', 'System.IO.Compression.dll' | ForEach-Object { "/reference:$net\$_" }
+    'System.ServiceProcess.dll', 'System.IO.Compression.dll', 'System.Windows.Forms.dll', 'System.Drawing.dll' | ForEach-Object { "/reference:$net\$_" }
 # O pacote do VB-CABLE vai dentro do Alo.exe exatamente como a VB-Audio publica (ver vb-cable\LEIA.txt).
 $cabo = "$PSScriptRoot\vb-cable\VBCABLE_Driver_Pack46.zip"
 if ((Get-FileHash $cabo -Algorithm SHA256).Hash -ne 'BC44E8974191A5A2427D6C979E2DAB08DBB09925F3F435DFA2F0BA3E45B6EB90') {

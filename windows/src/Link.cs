@@ -18,7 +18,9 @@ namespace Alo
     sealed class Link : IDisposable
     {
         public const int PhonePort = 48710;
-        const byte Discover = 1, Here = 2, Hello = 3, State = 4, Audio = 5, Bye = 6, Mute = 7;
+        const byte Discover = 1, Here = 2, Hello = 3, State = 4, Audio = 5, Bye = 6, Mute = 7, Adjust = 8;
+        /// <summary>Volume da voz, em décimos: 10 é o normal (100%) e 50 o máximo (500%).</summary>
+        public const int VolumeMin = 10, VolumeMax = 50;
         const int HeaderSize = 5, AudioHeader = HeaderSize + 4;
         static readonly byte[] Magic = { (byte)'A', (byte)'L', (byte)'O', (byte)'1' };
 
@@ -43,6 +45,13 @@ namespace Alo
         bool? wantMute;                    // pedido daqui que o celular ainda não confirmou
         byte muteOrder;                    // número do último pedido: sempre cresce, e o celular ignora os que chegam atrasados
         long muteAsked, muteDone;
+        // Volume e redução de ruído: quem faz e quem guarda é o celular. Aqui, só o que ele disse e o que foi pedido daqui.
+        byte phoneVolume = VolumeMin;
+        bool phoneNoise, phoneKnowsAdjust;  // um Alô de celular até a 1.3.1 não tem os ajustes
+        byte? wantVolume;                   // pedidos daqui que o celular ainda não confirmou
+        bool? wantNoise;
+        byte adjustOrder;                   // numerados como os do mudo, em outra contagem
+        long adjustAsked, adjustDone;
         long lastHeard, lastAudio, lastBusy, lastHello, lastDiscover, lastSweep, searchingSince;
 
         /// <summary>Chamado (em outra thread) sempre que uma conexão nova começa.</summary>
@@ -158,6 +167,89 @@ namespace Alo
             }
         }
 
+        /// <summary>O celular conectado tem volume e redução de ruído (Alô 1.4 ou mais novo): dá para mexer daqui.</summary>
+        public bool CanAdjust { get { lock (gate) return state == LinkState.Connected && phoneKnowsAdjust; } }
+
+        /// <summary>
+        /// Volume da voz, em décimos (de VolumeMin, o normal, a VolumeMax). Sem celular, continua mostrando o último que
+        /// ele disse. Como no mudo, um pedido daqui já vale antes da confirmação.
+        /// </summary>
+        public int Volume
+        {
+            get { lock (gate) return wantVolume ?? phoneVolume; }
+            set { AskAdjust((byte)Math.Max(VolumeMin, Math.Min(VolumeMax, value)), null); }
+        }
+
+        /// <summary>Redução de ruído, feita pelo celular.</summary>
+        public bool Noise
+        {
+            get { lock (gate) return wantNoise ?? phoneNoise; }
+            set { AskAdjust(null, value); }
+        }
+
+        void AskAdjust(byte? volume, bool? noise)
+        {
+            lock (gate)
+            {
+                if (state != LinkState.Connected || !phoneKnowsAdjust) return;
+                // Pedir o que já vale não manda nada: a tela pode repetir o valor à vontade.
+                if (volume != null && volume == (wantVolume ?? phoneVolume)) volume = null;
+                if (noise != null && noise == (wantNoise ?? phoneNoise)) noise = null;
+                if (volume == null && noise == null) return;
+                if (volume != null) wantVolume = volume;
+                if (noise != null) wantNoise = noise;
+                adjustOrder++;
+                adjustAsked = Clock.Ms;
+            }
+            AskAdjust();
+        }
+
+        /// <summary>Manda o pedido de ajuste; o relógio repete até o celular confirmar.</summary>
+        void AskAdjust()
+        {
+            IPEndPoint to;
+            byte[] ask;
+            lock (gate)
+            {
+                if ((wantVolume == null && wantNoise == null) || phone == null || !phoneKnowsAdjust) return;
+                to = phone;
+                ask = Packet(Adjust, 4 + 16);
+                ask[5] = adjustOrder;
+                ask[6] = (byte)((wantVolume != null ? 1 : 0) | (wantNoise != null ? 2 : 0));   // só o que foi mexido aqui
+                ask[7] = wantVolume ?? phoneVolume;
+                ask[8] = (byte)((wantNoise ?? phoneNoise) ? 1 : 0);
+                Buffer.BlockCopy(id, 0, ask, 9, 16);
+            }
+            Send(to, ask);
+        }
+
+        /// <summary>Depois do mudo, no STATE: volume, redução de ruído e o número do último pedido de ajuste atendido.</summary>
+        void ReadAdjust(byte[] p, int size)
+        {
+            int at = 10 + p[7];
+            phoneKnowsAdjust = size >= at + 3;
+            // Celular com um Alô antigo não tem ajuste nenhum: a tela não fica mostrando os do celular de antes.
+            if (!phoneKnowsAdjust) { wantVolume = null; wantNoise = null; phoneVolume = VolumeMin; phoneNoise = false; return; }
+
+            long now = Clock.Ms;
+            byte answered = p[at + 2];
+            bool waiting = wantVolume != null || wantNoise != null;
+            if (waiting && answered != adjustOrder)
+            {
+                // Ainda não atendeu. Se demora demais, o app do celular foi reaberto e recomeçou a contagem.
+                if (now - adjustAsked > 1000) { adjustOrder = (byte)(answered + 1); adjustAsked = now; }
+                return;
+            }
+            if (waiting) { wantVolume = null; wantNoise = null; adjustDone = now; }
+            else if (answered != adjustOrder)
+            {
+                if ((sbyte)(answered - adjustOrder) < 0 && now - adjustDone < 1000) return;     // resposta velha, que chegou atrasada
+                adjustOrder = answered;                     // conexão nova: continua a contagem do celular
+            }
+            phoneVolume = (byte)Math.Max(VolumeMin, Math.Min(VolumeMax, (int)p[at]));
+            phoneNoise = p[at + 1] != 0;
+        }
+
         /// <summary>Manda o pedido de mudo; o relógio repete até o celular confirmar.</summary>
         void AskMute()
         {
@@ -257,6 +349,7 @@ namespace Alo
 
             if (hello != null) Send(helloTo, hello);
             AskMute();
+            AskAdjust();
             if (discover) Search(direct, sweep);
         }
 
@@ -266,6 +359,8 @@ namespace Alo
             micOn = false;
             retry = false;
             if (wantMute == false) wantMute = null;     // só o pedido de calar sobrevive à queda: nada tira o mudo sozinho depois
+            wantVolume = null;                          // ajuste que não chegou fica sem efeito: a tela volta a mostrar o do celular
+            wantNoise = null;
             state = LinkState.Searching;
             lastDiscover = 0;
             searchingSince = Clock.Ms;
@@ -358,6 +453,7 @@ namespace Alo
                         micOn = p[6] != 0;
                         phoneName = ReadName(p, 7, size);
                         ReadMute(p, size);
+                        ReadAdjust(p, size);
                         switch (p[5])
                         {
                             case 0: state = LinkState.Asking; retry = false; break;

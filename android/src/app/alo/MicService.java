@@ -12,6 +12,7 @@ import android.content.pm.ServiceInfo;
 import android.media.AudioFormat;
 import android.media.AudioRecord;
 import android.media.MediaRecorder;
+import android.media.audiofx.NoiseSuppressor;
 import android.net.ConnectivityManager;
 import android.net.Network;
 import android.net.NetworkCapabilities;
@@ -47,6 +48,7 @@ public final class MicService extends Service implements Link.Host {
     private volatile Capture capture; // nulo = microfone desligado; só a thread principal altera
     private Runnable listener;
     private boolean failed;
+    private String shown; // o que a notificação está dizendo; só a thread principal mexe
     private WifiManager.MulticastLock discovery;
     private WifiManager.WifiLock[] wifi;
     private PowerManager.WakeLock awake;
@@ -88,6 +90,8 @@ public final class MicService extends Service implements Link.Host {
 
         String name = Settings.Global.getString(getContentResolver(), Settings.Global.DEVICE_NAME);
         link = new Link(name == null || name.trim().isEmpty() ? Build.MODEL : name.trim(), this);
+        // Volume e redução de ruído ficam como a pessoa deixou, com qualquer PC
+        link.restore(prefs().getInt("volume", Link.VOLUME_MIN), prefs().getBoolean("ruido", false));
         link.start();
 
         net = getSystemService(ConnectivityManager.class);
@@ -161,6 +165,20 @@ public final class MicService extends Service implements Link.Host {
         onLinkChanged();
     }
 
+    /** A pessoa mexeu no volume aqui na tela. Vale com o microfone ligado ou não. */
+    void setVolume(int volume) {
+        link.setVolume(volume);
+        save();
+        changed();
+    }
+
+    /** A pessoa ligou ou desligou a redução de ruído aqui na tela. */
+    void setNoise(boolean on) {
+        link.setNoise(on);
+        save();
+        changed();
+    }
+
     /** A última tentativa de ligar o microfone não deu certo. */
     boolean hasFailed() { return failed; }
 
@@ -177,9 +195,25 @@ public final class MicService extends Service implements Link.Host {
 
     @Override public void onLinkChanged() {
         main.post(() -> {
-            if (capture != null) getSystemService(NotificationManager.class).notify(NOTIFICATION, notification());
+            // Só quando o que ela diz mudou: o PC arrastando o volume manda dezenas de avisos por segundo, e o Android
+            // joga fora notificação repetida demais, o que poderia levar junto um aviso de mudo.
+            if (capture != null && !saying().equals(shown)) getSystemService(NotificationManager.class).notify(NOTIFICATION, notification());
             changed();
         });
+    }
+
+    /** Tudo o que a notificação mostra, para saber se ela precisa ser trocada. */
+    private String saying() { return link.state() + "|" + link.isMuted() + "|" + link.pcStatus() + "|" + link.computer(); }
+
+    /** O PC mexeu num ajuste. A tela fica sabendo pelo onLinkChanged, que vem em seguida. */
+    @Override public void onAdjusted(int volume, boolean noise) { save(); }
+
+    /**
+     * Guarda os ajustes como estão agora. A tela e a thread da rede chamam: uma de cada vez, para o que fica guardado
+     * ser sempre o mais novo.
+     */
+    private synchronized void save() {
+        prefs().edit().putInt("volume", link.volume()).putBoolean("ruido", link.noise()).apply();
     }
 
     private SharedPreferences prefs() { return getSharedPreferences("alo", MODE_PRIVATE); }
@@ -189,6 +223,7 @@ public final class MicService extends Service implements Link.Host {
     @Override public void trust(String id) { prefs().edit().putBoolean("pc:" + id, true).apply(); }
 
     private Notification notification() {
+        shown = saying(); // anotado antes de montar: se algo mudar no meio, o próximo aviso troca a notificação de novo
         getSystemService(NotificationManager.class).createNotificationChannel(
             new NotificationChannel(CHANNEL, getString(R.string.channel), NotificationManager.IMPORTANCE_LOW));
         PendingIntent open = PendingIntent.getActivity(this, 0,
@@ -221,28 +256,32 @@ public final class MicService extends Service implements Link.Host {
     private final class Capture extends Thread {
         volatile boolean running = true;
         volatile float level;
+        private final Voice voice = new Voice();
+        // Só esta thread mexe nos dois
+        private AudioRecord mic;
+        private NoiseSuppressor cleaner;
 
         Capture() { super("alo-microfone"); }
 
         @Override public void run() {
             Process.setThreadPriority(Process.THREAD_PRIORITY_URGENT_AUDIO);
-            boolean ok = false;
-            AudioRecord mic = null;
+            boolean ok = false, told = false;
             try {
-                int min = AudioRecord.getMinBufferSize(Link.RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT);
-                mic = new AudioRecord(MediaRecorder.AudioSource.MIC, Link.RATE, AudioFormat.CHANNEL_IN_MONO,
-                    AudioFormat.ENCODING_PCM_16BIT, Math.max(min, Link.FRAME * 2 * 4));
-                if (mic.getState() == AudioRecord.STATE_INITIALIZED) {
-                    mic.startRecording();
-                    if (mic.getRecordingState() == AudioRecord.RECORDSTATE_RECORDING) {
-                        announce(true);
-                        ok = pump(mic);
-                    }
-                }
+                // Mexer na redução de ruído com o microfone ligado só fecha e abre a gravação: para o PC e para a tela,
+                // o microfone nunca desligou.
+                do {
+                    ok = false;
+                    boolean noise = link.noise();
+                    if (!open(noise)) break;
+                    if (!told) announce(true);
+                    told = true;
+                    ok = pump(noise);
+                    close();
+                } while (ok && running);
             } catch (IllegalArgumentException | IllegalStateException | SecurityException ignored) {
                 // cai no aviso de falha abaixo
             } finally {
-                if (mic != null) mic.release();
+                close();
             }
             boolean broken = !ok;
             main.post(() -> {
@@ -261,22 +300,70 @@ public final class MicService extends Service implements Link.Host {
             }
         }
 
-        /** Devolve false se o microfone falhou; true se terminou normalmente. */
-        private boolean pump(AudioRecord mic) {
+        /**
+         * Com a redução de ruído, o microfone abre no modo de chamada, em que o aparelho já limpa o som, e com o redutor
+         * de ruído dele ligado. Se o aparelho não abrir assim, vale o microfone comum: melhor com ruído do que sem voz.
+         */
+        private boolean open(boolean noise) {
+            if (noise && open(MediaRecorder.AudioSource.VOICE_COMMUNICATION, true)) return true;
+            return open(MediaRecorder.AudioSource.MIC, noise);
+        }
+
+        private boolean open(int source, boolean noise) {
+            try {
+                int min = AudioRecord.getMinBufferSize(Link.RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT);
+                mic = new AudioRecord(source, Link.RATE, AudioFormat.CHANNEL_IN_MONO,
+                    AudioFormat.ENCODING_PCM_16BIT, Math.max(min, Link.FRAME * 2 * 4));
+                if (mic.getState() == AudioRecord.STATE_INITIALIZED) {
+                    if (noise) clean();
+                    mic.startRecording();
+                    if (mic.getRecordingState() == AudioRecord.RECORDSTATE_RECORDING) return true;
+                }
+            } catch (IllegalArgumentException | IllegalStateException | SecurityException ignored) {
+                // cai no "não abriu" abaixo
+            }
+            close();
+            return false;
+        }
+
+        /** Quem tira o ruído é o redutor do próprio aparelho, que gasta bem menos bateria do que fazer a conta aqui. */
+        private void clean() {
+            if (!NoiseSuppressor.isAvailable()) return;
+            try {
+                cleaner = NoiseSuppressor.create(mic.getAudioSessionId());
+                if (cleaner != null) cleaner.setEnabled(true);
+            } catch (RuntimeException ignored) {
+                // há aparelho que diz ter o redutor e falha na hora de ligar: a voz vai sem ele
+            }
+        }
+
+        private void close() {
+            if (cleaner != null) cleaner.release();
+            if (mic != null) mic.release();
+            cleaner = null;
+            mic = null;
+        }
+
+        /** Devolve false se o microfone falhou; true se terminou normalmente ou se é para abrir o microfone de novo. */
+        private boolean pump(boolean noise) {
             short[] frame = new short[Link.FRAME];
-            while (running) {
+            while (running && link.noise() == noise) {
                 for (int got = 0; got < frame.length; ) {
                     int n = mic.read(frame, got, frame.length - got);
                     if (n <= 0) return !running;
                     got += n;
                 }
+                voice.process(frame, link.volume());
                 link.sendAudio(frame);
                 double sum = 0;
                 for (short v : frame) sum += (double) v * v;
                 double db = 10 * Math.log10(sum / frame.length / (32768.0 * 32768.0) + 1e-10);
                 float now = link.isMuted() ? 0 : (float) Math.max(0, Math.min(1, (db + 52) / 40));
                 level = now > level ? now : level + (now - level) * 0.2f;
-                if (link.lostFor() > GIVE_UP_MS) return true;
+                if (link.lostFor() > GIVE_UP_MS) {
+                    running = false; // desistiu de esperar o PC: não é para abrir de novo
+                    return true;
+                }
             }
             return true;
         }
