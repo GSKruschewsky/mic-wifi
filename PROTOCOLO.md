@@ -25,20 +25,14 @@ Sem resposta por 4 s (PC) ou 5 s (celular), a conexão é dada como perdida e a 
 
 O áudio é 48 kHz mono sem compressão (cerca de 0,8 Mbit/s) e **não é criptografado** além do que o próprio Wi-Fi já faz.
 
-# Conversa entre o Alô e o microfone do Windows
+# Como a voz chega ao microfone do Windows
 
-O `AloMic.dll` roda dentro do serviço de som (`audiodg.exe`) e cria a memória `Global\AloMicrofone`; o app abre e escreve.
-Ela só passa a existir quando algum programa abre o microfone, então o app tenta abri-la de novo até conseguir.
+O microfone é o VB-CABLE, da VB-Audio: um cabo de som virtual, com uma ponta que aparece nas saídas de som
+(“CABLE Input”) e outra nos microfones (“Microfone Alô”). O que toca numa sai na outra.
 
-| Posição | Tipo | Quem escreve | O que é |
-|---|---|---|---|
-| 0, 4, 8 | uint32 | componente | marca `ALOM`, versão 1, capacidade 16384 |
-| 12 | int32 | componente | qual fluxo marca o ritmo, quando há mais de um programa ouvindo |
-| 16 | int64 | app | total de amostras escritas |
-| 24 | int64 | componente | total de amostras já tocadas para os programas |
-| 32 | int64 | app | hora do último sinal de vida (`GetTickCount64`) |
-| 40 | int64 | componente | idem, do lado do Windows: recente = alguém está ouvindo |
-| 48 | int64 | app | qual `Alo.exe` está escrevendo (0 = nenhum); outro só assume se o sinal da posição 32 parar por 500 ms |
-| 64 | float × 16384 | app | anel com a voz, 48 kHz mono |
+O app abre a ponta de saída pela API de som comum do Windows (WASAPI, modo compartilhado, 48 kHz, avisado por evento) e
+mantém ali cerca de 20 ms de som. O programa que usa o microfone grava na outra ponta, como de qualquer microfone.
 
-A cada bloco o componente avisa pelo evento `Global\AloMicrofoneRitmo`, e o app mantém cerca de 30 ms de folga.
+O app só fala no cabo com o celular conectado e o microfone ligado; fora disso o microfone fica em silêncio. No mudo,
+ele continua falando, mas silêncio. Com mais de um usuário do Windows com o Alô aberto, só um fala de cada vez
+(trava `Global\AloNoAr`).

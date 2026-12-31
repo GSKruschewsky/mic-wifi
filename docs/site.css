@@ -66,6 +66,7 @@ h3 { font-size: 1.3125rem; line-height: 1.25; }
 .aparelhos ol { padding-left: 1.4em; margin-top: 1rem; display: grid; gap: .75rem; max-width: 32rem; }
 .aparelhos li::marker { font-weight: 600; }
 .por-que { margin-top: 1rem; max-width: 32rem; opacity: .82; }
+.por-que a, details a { color: inherit; text-underline-offset: .15em; }
 .botao.claro { background: var(--branco); color: var(--tinta); margin-top: 1.5rem; max-width: 22rem; }
 .botao.claro:hover { background: #D3E0DE; }
 .botao.claro:focus-visible { outline-color: var(--branco); }

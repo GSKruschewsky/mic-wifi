@@ -96,7 +96,12 @@
 
   <Grid Grid.Row="3" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,4,0,0">
     <Button x:Name="RetryButton" Style="{StaticResource Primary}" Content="Pedir de novo" Visibility="Collapsed"/>
-    <Button x:Name="CreateButton" Style="{StaticResource Primary}" Content="Criar microfone" Visibility="Collapsed"/>
+    <StackPanel x:Name="CreatePanel" Visibility="Collapsed">
+      <Button x:Name="CreateButton" Style="{StaticResource Primary}" Content="Criar microfone" HorizontalAlignment="Center"/>
+      <Button x:Name="CableLink" Style="{StaticResource Link}" FontSize="12" HorizontalAlignment="Center" Margin="0,2,0,0"
+              Content="VB-CABLE, donationware da VB-Audio: www.vb-cable.com"
+              AutomationProperties.HelpText="O microfone é feito pelo VB-CABLE, da VB-Audio, mantido por doações. Abre o site dele."/>
+    </StackPanel>
     <Button x:Name="AddressLink" Style="{StaticResource Link}" Content="Não encontrou? Digite o IP do celular" Visibility="Collapsed"/>
     <StackPanel x:Name="MutePanel" Visibility="Collapsed">
       <Button x:Name="MuteButton" Style="{StaticResource Primary}" Content="Silenciar" HorizontalAlignment="Center"/>

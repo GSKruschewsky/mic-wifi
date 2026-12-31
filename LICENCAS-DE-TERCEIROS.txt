@@ -1,61 +1,22 @@
-O AloMic.dll, que também vai dentro do Alo.exe, foi compilado com o MinGW-w64 e contém partes da biblioteca
-winpthreads. Estes são os avisos dela, sem alteração:
+VB-CABLE, da VB-Audio Software
+==============================
 
-/*
-   Copyright (c) 2011-2016 mingw-w64 project
+O Alo.exe leva dentro dele o arquivo VBCABLE_Driver_Pack46.zip (VB-CABLE, driver 3.5.2.0), exatamente como a
+VB-Audio Software o publica, sem nenhuma alteração. Ao criar o microfone, o Alô extrai esse pacote e roda o
+instalador da própria VB-Audio.
 
-   Permission is hereby granted, free of charge, to any person obtaining a
-   copy of this software and associated documentation files (the "Software"),
-   to deal in the Software without restriction, including without limitation
-   the rights to use, copy, modify, merge, publish, distribute, sublicense,
-   and/or sell copies of the Software, and to permit persons to whom the
-   Software is furnished to do so, subject to the following conditions:
+  De onde vem:    www.vb-cable.com  (https://vb-audio.com/Cable/)
+  Autor:          V. Burel, VB-Audio Software. Todos os direitos são dele.
+  Licença:        https://vb-audio.com/Services/licensing.htm  (lida em 30/12/2026)
+                  O readme.txt do autor vai dentro do próprio pacote.
 
-   The above copyright notice and this permission notice shall be included in
-   all copies or substantial portions of the Software.
+O VB-CABLE é um donationware: dá para usar de graça, a VB-Audio espera uma doação de quem acha útil
+(www.vb-cable.com) e, em empresa ou uso profissional, a licença tem que ser comprada na loja dela.
 
-   THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-   IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-   FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-   AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-   LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
-   FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
-   DEALINGS IN THE SOFTWARE.
-*/
+A permissão para o Alô levar o pacote e instalá-lo sem janela está na página de licença acima, na parte
+"VB-CABLE Distribution with another product": o pacote pode ir junto com outro aplicativo, sem alteração, e
+dentro do instalador dele, desde que o usuário saiba que o VB-CABLE é da VB-Audio, de onde ele vem e que é um
+donationware; é o que este aviso, o site e a janela do Alô dizem. O readme.txt de dentro do pacote, de 2024,
+pede o acordo do autor para isso; a página de licença, mais nova, é onde a VB-Audio dá esse acordo.
 
-/*
- * Parts of this library are derived by:
- *
- * Posix Threads library for Microsoft Windows
- *
- * Use at own risk, there is no implied warranty to this code.
- * It uses undocumented features of Microsoft Windows that can change
- * at any time in the future.
- *
- * (C) 2010 Lockless Inc.
- * All rights reserved.
- *
- * Redistribution and use in source and binary forms, with or without modification,
- * are permitted provided that the following conditions are met:
- *
- *
- *  * Redistributions of source code must retain the above copyright notice,
- *    this list of conditions and the following disclaimer.
- *  * Redistributions in binary form must reproduce the above copyright notice,
- *    this list of conditions and the following disclaimer in the documentation
- *    and/or other materials provided with the distribution.
- *  * Neither the name of Lockless Inc. nor the names of its contributors may be
- *    used to endorse or promote products derived from this software without
- *    specific prior written permission.
- *
- * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AN
- * ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
- * WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED.
- * IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT,
- * INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING,
- * BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
- * DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF
- * LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE
- * OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED
- * OF THE POSSIBILITY OF SUCH DAMAGE.
- */
+O Alô não é da VB-Audio nem tem ligação com ela. Dúvidas sobre o VB-CABLE: www.vb-audio.com.
