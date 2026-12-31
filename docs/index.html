@@ -7,7 +7,7 @@
 <meta name="description" content="O Alô faz do seu celular Android o microfone do computador, pelo Wi‑Fi: Discord, jogos e chamadas. Sem cabo e sem cadastro.">
 <meta name="theme-color" content="#E8EFEE">
 <link rel="icon" href="favicon.ico">
-<link rel="stylesheet" href="site.css?v=3">
+<link rel="stylesheet" href="site.css?v=4">
 </head>
 <body>
 
@@ -77,12 +77,13 @@
         <h3>No computador</h3>
         <ol>
           <li>Baixe o <strong>Alo.exe</strong>. Se o navegador segurar o arquivo, abra o menu ao lado dele em Downloads e escolha <strong>Manter</strong>.</li>
-          <li>Abra o arquivo; não precisa instalar. Se aparecer “O Windows protegeu o computador”, clique em <strong>Mais informações</strong> e depois em <strong>Executar assim mesmo</strong>.</li>
-          <li>Clique em <strong>Criar microfone</strong> e aceite o pedido do Windows. O som do computador para por alguns segundos e volta sozinho. É só na primeira vez. A partir daí, a entrada azul fica ocupada pelo Alô e não serve mais para cabo.</li>
+          <li>Abra o arquivo; ele não tem instalador. Se aparecer “O Windows protegeu o computador”, clique em <strong>Mais informações</strong> e depois em <strong>Executar assim mesmo</strong>.</li>
+          <li>Clique em <strong>Criar microfone</strong> e aceite o pedido do Windows. Leva alguns segundos e é só na primeira vez. Se o Alô pedir, reinicie o computador e abra de novo.</li>
         </ol>
         <p class="por-que">Os avisos aparecem porque o Windows ainda não conhece o programa.</p>
         <a class="botao claro" href="https://github.com/GSKruschewsky/mic-wifi/releases/latest/download/Alo.exe">Baixar para Windows</a>
-        <p class="ficha">Windows 11, em computador com entrada de som azul (Line In)<span data-tamanho="Alo.exe"></span></p>
+        <p class="ficha">Windows 10 ou 11, de 64 bits<span data-tamanho="Alo.exe"></span></p>
+        <p class="por-que">O microfone no Windows é feito pelo VB-CABLE, um donationware da VB-Audio que vem dentro do Alô: <a href="https://www.vb-cable.com" rel="noopener">www.vb-cable.com</a></p>
       </article>
     </div>
   </section>
@@ -121,11 +122,19 @@
       </details>
       <details>
         <summary>Funciona em qualquer computador?</summary>
-        <p>Não. O Alô usa a entrada de som azul (Line In) da placa‑mãe e o driver de som do próprio Windows. A maioria dos notebooks não tem essa entrada. Se faltar uma das duas coisas, o Alô avisa e não muda nada.</p>
+        <p>Em computador ou notebook com Windows 10 (a partir da versão 1809) ou 11, de 64 bits. Não precisa de nenhuma entrada de som nem de cabo: o microfone é criado pelo VB-CABLE, da VB-Audio, que vem dentro do Alô.</p>
       </details>
       <details>
         <summary>Como desfaço tudo no Windows?</summary>
-        <p>Em Configurações, Aplicativos, Aplicativos instalados (ou Aplicativos e recursos), procure Alô e escolha Desinstalar. O microfone some e a entrada azul volta a servir para cabo; às vezes só depois de reiniciar.</p>
+        <p>Em Configurações, Aplicativos, Aplicativos instalados (ou Aplicativos e recursos), procure Alô e escolha Desinstalar. O microfone e o VB-CABLE que o Alô instalou saem juntos. O Windows termina a remoção quando o computador reiniciar: reinicie antes de instalar o Alô de novo.</p>
+      </details>
+      <details>
+        <summary>O que é o VB-CABLE que aparece no Windows?</summary>
+        <p>É o programa que faz o microfone existir no Windows. Ele é da VB-Audio, vem dentro do Alô sem nenhuma alteração e é um donationware: dá para usar de graça, e a VB-Audio espera uma doação de quem achar útil, em <a href="https://www.vb-cable.com" rel="noopener">www.vb-cable.com</a>; em empresa ou uso profissional, a licença tem que ser comprada. Por causa dele, a lista de saídas de som ganha “CABLE Input” e “CABLE In 16ch” (alguns programas mostram a primeira como “Alto-falantes (VB-Audio Virtual Cable)”); não escolha como saída do computador nenhuma que tenha “VB-Audio Virtual Cable” no nome.</p>
+      </details>
+      <details>
+        <summary>O som do computador sumiu depois de criar o microfone</summary>
+        <p>O Windows passou a mandar o som para o cabo. Em Configurações, Sistema, Som, escolha de novo sua caixa de som ou fone como saída.</p>
       </details>
       <details>
         <summary>Alguém mais pode me ouvir?</summary>

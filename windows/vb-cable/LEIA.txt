@@ -1,0 +1,12 @@
+Esta pasta tem o pacote do VB-CABLE como a VB-Audio Software o publica. Ele vai inteiro dentro do Alo.exe.
+
+  Arquivo:    VBCABLE_Driver_Pack46.zip  (VB-CABLE, driver 3.5.2.0)
+  Baixado de: https://download.vb-audio.com/Download_CABLE/VBCABLE_Driver_Pack46.zip   em 30/12/2026
+  Tamanho:    1.324.680 bytes
+  SHA-256:    bc44e8974191a5a2427d6c979e2dab08dbb09925f3f435dfa2f0ba3e45b6eb90
+
+Não altere, não abra e regrave, não troque por outra versão sem conferir: o script de compilação e o próprio
+Alô comparam o SHA-256 acima e param se for diferente. A assinatura do driver só vale para o pacote intacto.
+
+O VB-CABLE é um donationware da VB-Audio Software (www.vb-cable.com). A licença está em
+https://vb-audio.com/Services/licensing.htm e no readme.txt dentro do pacote.

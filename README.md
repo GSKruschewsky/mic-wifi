@@ -1,7 +1,7 @@
 # Alô: o celular vira o microfone do PC, pelo Wi‑Fi
 
 App para Android e Windows que faz do celular um microfone de verdade no computador: Discord, jogos e chamadas
-enxergam o **Microfone Alô** como qualquer outro. Sem cabo, sem cadastro, sem driver de terceiros.
+enxergam o **Microfone Alô** como qualquer outro. Sem cabo e sem cadastro.
 
 ![O Alô no Windows: criar o microfone, no ar e mudo](imagens/janelas.png)
 
@@ -9,23 +9,19 @@ enxergam o **Microfone Alô** como qualquer outro. Sem cabo, sem cadastro, sem d
 
 ## Do que precisa
 
-- **Windows 11 de 64 bits**, em um PC com entrada de som azul (**Line In**) na placa‑mãe e usando o driver de som do
-  próprio Windows. Para ver qual é o seu: Gerenciador de Dispositivos > Controladores de som, vídeo e jogos; tem que aparecer
-  "High Definition Audio Device". Com o driver do fabricante (Realtek, por exemplo), ou na maioria dos notebooks, não
-  funciona; nesse caso o app avisa e não muda nada.
-- **A entrada azul fica ocupada pelo Alô.** Enquanto ele estiver instalado, nada ligado nela por cabo funciona. Se você usa
-  essa entrada para um toca‑discos, um videogame ou uma mesa de som, não instale.
+- **Windows 10 ou 11 de 64 bits** (no Windows 10, a partir da versão 1809). Serve em computador de mesa e em notebook.
+  Foi testado no Windows 11.
 - Uma conta de administrador no Windows, para criar o microfone.
 - **Android 8 ou mais novo**, na mesma rede do PC.
 
-Até agora foi testado em um único PC: Windows 11 compilação 22000, chip Realtek ALC887 com o driver do próprio Windows.
-O app não confere a versão do Windows: em outra, ele pode tentar criar o microfone, não conseguir e desfazer.
+O microfone no Windows é feito pelo **VB-CABLE**, da VB-Audio, que vem dentro do `Alo.exe`. Ele é um donationware:
+dá para usar de graça, e a VB-Audio espera uma doação de quem achar útil, em [www.vb-cable.com](https://www.vb-cable.com);
+em empresa ou uso profissional, a licença tem que ser comprada.
 
 ## Instalar
 
-1. **No PC:** abra o `Alo.exe`, clique em **Criar microfone** e aceite o pedido de administrador do Windows. O som do PC
-   para por alguns segundos e volta sozinho. Em alguns PCs, o app pede para reiniciar e abrir o Alô de novo.
-   É só na primeira vez.
+1. **No PC:** abra o `Alo.exe`, clique em **Criar microfone** e aceite o pedido de administrador do Windows. Leva alguns
+   segundos. Em alguns PCs, o app pede para reiniciar e abrir o Alô de novo. É só na primeira vez.
 2. **No celular:** abra o `Alo.apk`. O Android vai avisar que o app não veio da Play Store; permita e confirme.
 
 O Windows e o navegador também avisam que não conhecem o `Alo.exe`, porque ele não tem assinatura digital.
@@ -52,32 +48,52 @@ um som curto avisa que mudou. No mudo, nenhuma voz sai do celular.
 - **Não conecta:** os dois precisam estar na mesma rede. Rede de visitantes costuma bloquear a conversa entre aparelhos.
   Depois de alguns segundos, o PC oferece digitar o IP, que aparece embaixo, na tela do celular. Desligue a VPN, se tiver.
 - **O programa não mostra o Microfone Alô:** feche o programa por completo e abra de novo.
-- **O Alô pede para criar o microfone outra vez:** uma atualização do Windows ou da placa de som desfez a criação. É só clicar.
-- **"Este PC não aceita o Alô" depois de uma atualização:** ela trocou o driver de som pelo do fabricante. É preciso voltar
-  para o "High Definition Audio Device".
+- **O Alô pede para criar o microfone outra vez:** uma atualização do Windows desfez a criação, ou o VB-CABLE foi
+  desinstalado. É só clicar.
+- **O som do PC sumiu (logo depois de criar o microfone, ou ao desligar a caixa de som ou o fone):** o Windows passou a
+  mandar o som para o cabo, e quem escuta o microfone ouve o PC. Em Configurações > Sistema > Som, escolha de novo sua
+  caixa de som ou fone como saída. Com o celular no ar ou no mudo, a janela do Alô avisa em alguns segundos quando isso acontece.
+- **Você usava o Alô 1.2.1 ou mais antigo:** o app pede para **Atualizar microfone**. Ele cria o microfone novo e devolve a
+  entrada azul (Line In) da placa‑mãe, que volta a servir para cabo. Para os programas é outro microfone: no Discord, no
+  jogo ou na chamada, escolha de novo o **Microfone Alô** (agora "Microfone Alô (VB-Audio Virtual Cable)").
 
 ## Desfazer
 
-Configurações > Aplicativos > Aplicativos instalados (ou "Aplicativos e recursos", no Windows 11 mais antigo) > **Alô** >
-Desinstalar. O microfone some e a entrada azul volta a servir para cabo; às vezes só depois de reiniciar. Se você tinha
-escolhido um formato de som para essa entrada, ou desativado a entrada, ajuste de novo no painel de Som.
+Configurações > Aplicativos > Aplicativos instalados (ou "Aplicativos e recursos", no Windows 10 e no Windows 11 mais antigo) > **Alô** >
+Desinstalar. O Microfone Alô e o VB-CABLE que o Alô instalou saem juntos. O Windows termina a remoção quando o computador
+reiniciar: reinicie antes de instalar o Alô de novo.
+Se o VB-CABLE já estava no PC antes do Alô, ele fica como estava.
+
+Se o cabo só sair ao reiniciar, o Windows continua guardando uma cópia do driver dele, desligada e sem uso.
 
 ## Como o microfone é feito
 
-Não há driver de kernel. O Alô usa a entrada **Line In** (azul) da placa‑mãe:
+O microfone é o **VB-CABLE**, um driver de áudio virtual da VB-Audio Software, com a assinatura que o Windows exige.
+O `Alo.exe` leva o pacote original da VB-Audio (versão 3.5.2.0), sem nenhuma alteração. Ao clicar em **Criar microfone**, o Alô:
 
-1. deixa essa entrada sempre ativa, mudando a tabela de conectores do driver de som do Windows. Se ela divide o canal de
-   gravação com um microfone, troca de lugar com o microfone que tem um canal só para ele. Os microfones de fio continuam
-   funcionando, mas passam a dividir o mesmo canal;
-2. põe nela o `AloMic.dll`, um componente de áudio (APO) que o serviço de som do Windows carrega e que troca o som do
-   conector vazio pela voz do celular.
+1. roda o instalador da própria VB-Audio, uma vez só;
+2. confere que o som do PC continua saindo e entrando por onde estava, porque o Windows costuma passar a usar um aparelho
+   de som novo sozinho;
+3. dá à ponta de gravação do cabo o nome **Microfone Alô** e testa se o som passa.
 
-O que foi mudado fica anotado em `HKLM\SOFTWARE\Alo`, e o registro da criação em `C:\Program Files\Alo\instalacao.txt`.
-Se a criação falha, o app desfaz as mudanças no som e deixa só essa pasta, com o registro do que aconteceu. Se ele pedir para
-reiniciar ou para liberar o microfone na Privacidade, as mudanças ficam até você terminar ou desinstalar.
+Durante o uso, o Alô toca a voz do celular numa ponta do cabo, e o Discord ou o jogo escutam na outra.
 
-O componente não tem assinatura digital. O Windows 11 em que foi testado aceita; outras versões, ou programas
-anti‑trapaça de jogos, podem não aceitar.
+O que aparece no Windows depois disso:
+
+- nos microfones, **Microfone Alô (VB-Audio Virtual Cable)**;
+- nas saídas de som, **CABLE Input** e **CABLE In 16ch** (alguns programas mostram a primeira como
+  **Alto-falantes (VB-Audio Virtual Cable)**). São a ponta em que o Alô fala: não escolha como saída do PC nenhuma que tenha
+  "VB-Audio Virtual Cable" no nome, senão o som do PC vai para o microfone;
+- em Aplicativos instalados, o **Alô** e o **VBCABLE, The Virtual Audio Cable**. Para desfazer, desinstale o Alô, que tira os dois.
+
+Se o PC já tinha o VB-CABLE, o Alô usa o que está lá, sem instalar, renomear nem remover nada: só ativa uma ponta do cabo
+que estivesse desativada e toca por ele um tom de teste curto e baixo. Nesse caso o microfone aparece com o nome que já
+tinha (o normal é **CABLE Output**).
+
+O que o Alô fez fica anotado em `HKLM\SOFTWARE\Alo`, e o registro da criação em `C:\Program Files\Alo\instalacao.txt`.
+
+O VB-CABLE é da VB-Audio Software, não do Alô, e os dois não têm ligação. O aviso completo está em
+[LICENCAS-DE-TERCEIROS.txt](LICENCAS-DE-TERCEIROS.txt).
 
 **Segurança:** a voz vai direto do celular para o PC, sem passar pela internet, mas **não é criptografada** pelo app, só pelo
 próprio Wi‑Fi. Evite usar em redes públicas. A conversa entre os dois está descrita em [PROTOCOLO.md](PROTOCOLO.md).
@@ -87,7 +103,6 @@ próprio Wi‑Fi. Evite usar em redes públicas. A conversa entre os dois está 
 | O quê | Comando | Precisa de |
 |---|---|---|
 | `pronto\Alo.exe` | `windows\compilar.ps1` | nada: usa o compilador que já vem no Windows |
-| `windows\microfone\AloMic.dll` | `windows\microfone\compilar.ps1` | `g++` do MinGW‑w64 de 64 bits |
 | `pronto\Alo.apk` | `android\compilar.ps1` | JDK e Android SDK na pasta `ferramentas` |
 
 Para rodar um deles: `powershell -ExecutionPolicy Bypass -File windows\compilar.ps1`
@@ -113,9 +128,9 @@ Para lançar uma versão, publique os dois arquivos com estes mesmos nomes; o si
 |---|---|
 | `pronto` | os dois apps, prontos para usar |
 | `windows`, `android` | código de cada app |
-| `windows\microfone` | código do componente do microfone, em C++ |
+| `windows\vb-cable` | o pacote do VB-CABLE, como a VB-Audio publica; vai dentro do `Alo.exe` |
 | `docs` | o [site](https://alomic.app), publicado pelo GitHub Pages a cada envio para o `main`; `abrir-site.cmd` abre uma cópia na rede de casa, para testar (precisa de Python) |
 | `testes` | testes do som e da conversa entre os apps |
 
-O `AloMic.dll` leva um pedaço da biblioteca do compilador MinGW‑w64; os avisos estão em
+O VB-CABLE é um donationware da VB-Audio Software ([www.vb-cable.com](https://www.vb-cable.com)); o aviso está em
 [LICENCAS-DE-TERCEIROS.txt](LICENCAS-DE-TERCEIROS.txt).

@@ -29,14 +29,15 @@ namespace Alo
 
         readonly TextBlock title, subtitle;
         readonly Button retry, create, addressLink, mute, shortcutLink;
-        readonly FrameworkElement addressRow, mutePanel;
+        readonly FrameworkElement addressRow, mutePanel, createPanel;
         readonly TextBox addressBox;
 
         bool onAir, typing, shownMuted;
         long searchingSince = Clock.Ms;
 
         // O microfone no Windows: existe, falta criar, está sendo criado ou não deu.
-        bool creating, checking, unsupported;
+        bool creating, checking, unsupported, outdated, borrowed;
+        bool pcSound;                           // o som do PC está saindo no cabo: quem escuta o microfone ouve o PC
         SetupResult lastSetup = SetupResult.Ok;
         long nextCheck;
 
@@ -73,6 +74,7 @@ namespace Alo
             subtitle = Find<TextBlock>(ui, "Subtitle");
             retry = Find<Button>(ui, "RetryButton");
             create = Find<Button>(ui, "CreateButton");
+            createPanel = Find<FrameworkElement>(ui, "CreatePanel");
             addressLink = Find<Button>(ui, "AddressLink");
             addressRow = Find<FrameworkElement>(ui, "AddressRow");
             addressBox = Find<TextBox>(ui, "AddressBox");
@@ -87,6 +89,7 @@ namespace Alo
             Find<Button>(ui, "Close").Click += delegate { Close(); };
             retry.Click += delegate { link.Retry(); Refresh(); };
             create.Click += delegate { CreateMic(); };
+            Find<Button>(ui, "CableLink").Click += delegate { OpenCableSite(); };
             addressLink.Click += delegate { typing = true; Refresh(); addressBox.Focus(); };
             Find<Button>(ui, "AddressButton").Click += delegate { ConnectToTyped(); };
             mute.Click += delegate { SetMute(!shownMuted); };   // faz o que está escrito no botão
@@ -96,9 +99,11 @@ namespace Alo
             addressBox.KeyDown += delegate(object s, KeyEventArgs e) { if (e.Key == Key.Enter) ConnectToTyped(); };
 
             mic = new MicOut(buffer);
-            mic.Endpoint = MicSetup.Find();
-            if (mic.Endpoint != null) MicSetup.FixIcon(mic.Endpoint);
-            unsupported = mic.Endpoint == null && !MicSetup.Supported;
+            mic.Target = MicSetup.Find();
+            outdated = MicSetup.Outdated;
+            borrowed = MicSetup.Borrowed;
+            unsupported = mic.Target == null && !MicSetup.Supported;
+            ThreadPool.QueueUserWorkItem(delegate { MicSetup.KeepDefaults(); });
             nextCheck = Clock.Ms + 5000;
             link = new Link(settings.Id, Environment.MachineName, settings.LastPhone, buffer.Push);
             link.Connected = buffer.Reset;
@@ -115,8 +120,10 @@ namespace Alo
             bool muted = link.Muted, live = link.Live && !muted;
             string phone = link.PhoneName.Length > 0 ? link.PhoneName : "celular";
             CheckMic();
-            bool missing = mic.Endpoint == null;
-            mic.Active = state == LinkState.Connected && !missing;
+            Mic target = mic.Target;
+            bool missing = target == null;
+            // Só ocupa o cabo quando há voz para mandar: celular conectado e com o microfone ligado.
+            mic.Active = state == LinkState.Connected && !missing && (link.MicOn || link.Live);
             mic.Silent = muted;
             if (muted) buffer.Pause();
             if (state != LinkState.Searching) { searchingSince = Clock.Ms; typing = false; }
@@ -143,13 +150,20 @@ namespace Alo
                         head = "Falta ligar o microfone";
                         detail = "Ligue na tela do " + phone + ".";
                     }
+                    else if (mic.Blocked)
+                    {
+                        head = "Microfone ocupado";
+                        detail = "Outro programa de som está usando o cabo do Alô sozinho. Feche esse programa.";
+                    }
                     else
                     {
                         head = "No ar";
                         detail = mic.Taken ? "O Alô de outro usuário deste PC está usando o microfone."
-                               : mic.Muted ? "O Microfone Alô está mudo nas configurações do Windows."
+                               : mic.Muted ? "O " + target.Name + " está mudo nas configurações do Windows."
+                               : mic.FeedMuted ? "A saída " + target.Feed + " está muda no Windows. Tire o mudo dela."
+                               : pcSound ? "O som do PC está indo para o microfone. No Windows, troque a saída de som."
                                : mic.InUse ? "Sua voz está indo para o programa que você abriu."
-                               : "No Discord ou no jogo, escolha o Microfone Alô.";
+                               : "No Discord ou no jogo, escolha o " + target.Name + ".";
                     }
                     break;
                 default:
@@ -160,17 +174,20 @@ namespace Alo
             if (muted && !missing)
             {
                 head = "Mudo";
-                detail = "Ninguém está ouvindo você.";
+                // O mudo do Alô cala só a voz: o som do PC que cai no cabo continua chegando a quem escuta.
+                detail = pcSound && !mic.Muted && !mic.FeedMuted ? "O som do PC está indo para o microfone. No Windows, troque a saída de som."
+                       : "Ninguém está ouvindo você.";
             }
             Set(title, head);
             Set(subtitle, detail);
 
             bool stuck = !missing && state == LinkState.Searching && Clock.Ms - searchingSince > 8000;
             Show(retry, !missing && state == LinkState.Refused);
-            Show(create, missing && !creating && !unsupported && lastSetup != SetupResult.Restart);
+            Show(createPanel, missing && !creating && !unsupported && lastSetup != SetupResult.Restart);
+            create.Content = outdated ? "Atualizar microfone" : "Criar microfone";
             Show(addressLink, stuck && !typing);
             Show(addressRow, !missing && state == LinkState.Searching && typing);
-            live &= !missing;
+            live &= !missing && !mic.Blocked;
             bool canMute = !missing && link.MicOn;
             if (!canMute) ChooseShortcut(false);
             Show(mutePanel, canMute);
@@ -253,7 +270,7 @@ namespace Alo
             if (message == Shortcut.Message && (int)w == MuteHotkey)
             {
                 handled = true;
-                if (mic.Endpoint != null && link.MicOn)
+                if (mic.Target != null && link.MicOn)
                 {
                     SetMute(!link.Muted);
                     Tone.Play(link.Muted);
@@ -266,33 +283,41 @@ namespace Alo
         {
             if (creating)
             {
-                head = "Criando o microfone";
-                detail = "Leva alguns segundos. O som do PC para e volta sozinho.";
+                head = outdated ? "Atualizando o microfone" : "Criando o microfone";
+                detail = outdated ? "Leva alguns segundos. O som do PC para e volta sozinho." : "Leva alguns segundos.";
             }
             else if (unsupported || lastSetup == SetupResult.Unsupported)
             {
                 head = "Este PC não aceita o Alô";
-                detail = "Ele precisa de uma placa-mãe com entrada Line In e do driver de som do próprio Windows.";
+                detail = outdated ? "Esta versão precisa do Windows 10 1809 ou mais novo. Neste PC, continue com o Alô 1.2.1."
+                                  : "Ele precisa do Windows 10 (versão 1809 ou mais nova) ou 11, de 64 bits.";
             }
             else if (lastSetup == SetupResult.Restart)
             {
                 head = "Reinicie o computador";
                 detail = "Depois disso, abra o Alô de novo para terminar de criar o microfone.";
             }
-            else if (lastSetup == SetupResult.Privacy)
+            else if (lastSetup == SetupResult.Broken)
             {
-                head = "Microfone bloqueado";
-                detail = "Em Configurações > Privacidade > Microfone, permita os aplicativos da área de trabalho e tente de novo.";
+                head = "O VB-CABLE não funciona";
+                detail = "O VB-CABLE deste PC não liga. Reinicie o PC; se continuar, remova o VB-CABLE e abra o Alô.";
             }
             else if (lastSetup == SetupResult.Failed)
             {
-                head = "O microfone não foi criado";
+                head = "Microfone não criado";
                 detail = "Feche jogos e chamadas e tente de novo.";
+            }
+            else if (outdated)
+            {
+                head = "Atualize o microfone";
+                detail = borrowed ? "O Alô mudou nesta versão e passa a usar o VB-CABLE que já está neste PC. É só uma vez."
+                                  : "O Microfone Alô mudou nesta versão e precisa ser criado de novo. É só uma vez.";
             }
             else
             {
                 head = "Crie o microfone";
-                detail = "O celular vai aparecer no Windows como Microfone Alô. É só uma vez.";
+                detail = borrowed ? "O Alô vai usar o VB-CABLE que já está neste PC. É só uma vez."
+                                  : "O celular vai aparecer no Windows como Microfone Alô. É só uma vez.";
             }
         }
 
@@ -303,12 +328,26 @@ namespace Alo
             checking = true;
             ThreadPool.QueueUserWorkItem(delegate
             {
-                string id = MicSetup.Find();
+                Mic found = MicSetup.Find();
+                bool old = MicSetup.Outdated, others = MicSetup.Borrowed;
+                bool leak = false;
+                try { leak = found != null && MicSetup.Forced == null && Cable.HearsPc(); }
+                catch (COMException) { }
+                catch (InvalidCastException) { }
+                catch (IOException) { }
+                catch (UnauthorizedAccessException) { }
+                catch (System.Security.SecurityException) { }
                 Dispatcher.BeginInvoke(new Action(delegate
                 {
                     checking = false;
+                    pcSound = leak;
                     nextCheck = Clock.Ms + 5000;
-                    if (!creating) mic.Endpoint = id;
+                    if (creating) return;
+                    // O mesmo microfone continua sendo o mesmo objeto: trocar à toa fecharia e abriria o som.
+                    Mic now = mic.Target;
+                    if (found == null || now == null || found.Render != now.Render || found.Capture != now.Capture || found.Name != now.Name) mic.Target = found;
+                    outdated = old;
+                    borrowed = others;
                 }));
             });
         }
@@ -321,18 +360,28 @@ namespace Alo
             ThreadPool.QueueUserWorkItem(delegate
             {
                 SetupResult result = MicSetup.RunElevated(MicSetup.CreateArgument);
-                string id = MicSetup.Find();
+                Mic found = MicSetup.Find();
+                bool old = MicSetup.Outdated, others = MicSetup.Borrowed;
                 Dispatcher.BeginInvoke(new Action(delegate
                 {
                     creating = false;
                     lastSetup = result;
                     // "Pronto" sem microfone à vista também é falha.
-                    if (result == SetupResult.Ok && id == null) lastSetup = SetupResult.Failed;
-                    mic.Endpoint = id;
+                    if (result == SetupResult.Ok && found == null) lastSetup = SetupResult.Failed;
+                    mic.Target = found;
+                    outdated = old;
+                    borrowed = others;
                     nextCheck = Clock.Ms + 5000;
                     Refresh();
                 }));
             });
+        }
+
+        /// <summary>A VB-Audio pede que quem distribui o VB-CABLE diga de onde ele vem e que ele vive de doações.</summary>
+        static void OpenCableSite()
+        {
+            try { System.Diagnostics.Process.Start("https://www.vb-cable.com").Dispose(); }
+            catch (Exception) { }                               // sem navegador, o endereço continua escrito no botão
         }
 
         void Paint(Color color)
