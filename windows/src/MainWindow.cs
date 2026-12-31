@@ -105,7 +105,7 @@ namespace Alo
             unsupported = mic.Target == null && !MicSetup.Supported;
             ThreadPool.QueueUserWorkItem(delegate { MicSetup.KeepDefaults(); });
             nextCheck = Clock.Ms + 5000;
-            link = new Link(settings.Id, Environment.MachineName, settings.LastPhone, buffer.Push);
+            link = new Link(settings.Id, Environment.MachineName, settings.LastPhone, buffer.Push, PcStatus(mic.Target == null, false));
             link.Connected = buffer.Reset;
 
             timer = new DispatcherTimer(TimeSpan.FromMilliseconds(100), DispatcherPriority.Normal, delegate { Refresh(); }, Dispatcher);
@@ -117,7 +117,7 @@ namespace Alo
         void Refresh()
         {
             LinkState state = link.Current;
-            bool muted = link.Muted, live = link.Live && !muted;
+            bool muted = link.Muted;
             string phone = link.PhoneName.Length > 0 ? link.PhoneName : "celular";
             CheckMic();
             Mic target = mic.Target;
@@ -126,6 +126,10 @@ namespace Alo
             mic.Active = state == LinkState.Connected && !missing && (link.MicOn || link.Live);
             mic.Silent = muted;
             if (muted) buffer.Pause();
+            // O celular mostra o mesmo que esta janela: sem microfone aqui, ele não fica "No ar".
+            bool busy = !missing && mic.Blocked;
+            link.Status = PcStatus(missing, busy);
+            bool live = link.Live && !muted;                // depois do aviso: ao ficar pronto, a janela já conta com a voz que vem
             if (state != LinkState.Searching) { searchingSince = Clock.Ms; typing = false; }
 
             string head, detail;
@@ -145,15 +149,15 @@ namespace Alo
                     detail = "O " + phone + " já está conectado a outro computador.";
                     break;
                 case LinkState.Connected:
-                    if (!live)
-                    {
-                        head = "Falta ligar o microfone";
-                        detail = "Ligue na tela do " + phone + ".";
-                    }
-                    else if (mic.Blocked)
+                    if (busy)                               // antes de "falta ligar": com o cabo ocupado o celular nem manda a voz
                     {
                         head = "Microfone ocupado";
                         detail = "Outro programa de som está usando o cabo do Alô sozinho. Feche esse programa.";
+                    }
+                    else if (!live)
+                    {
+                        head = "Falta ligar o microfone";
+                        detail = "Ligue na tela do " + phone + ".";
                     }
                     else
                     {
@@ -171,7 +175,7 @@ namespace Alo
                     detail = "Abra o Alô no celular, na mesma rede Wi‑Fi.";
                     break;
             }
-            if (muted && !missing)
+            if (muted && !missing && !busy)
             {
                 head = "Mudo";
                 // O mudo do Alô cala só a voz: o som do PC que cai no cabo continua chegando a quem escuta.
@@ -187,8 +191,8 @@ namespace Alo
             create.Content = outdated ? "Atualizar microfone" : "Criar microfone";
             Show(addressLink, stuck && !typing);
             Show(addressRow, !missing && state == LinkState.Searching && typing);
-            live &= !missing && !mic.Blocked;
-            bool canMute = !missing && link.MicOn;
+            live &= !missing && !busy;
+            bool canMute = !missing && !busy && link.MicOn;
             if (!canMute) ChooseShortcut(false);
             Show(mutePanel, canMute);
             if (canMute)
@@ -198,7 +202,7 @@ namespace Alo
                 shortcutLink.Content = ShortcutText();
             }
 
-            orb.Show(live ? OrbMode.Live : muted && !missing ? OrbMode.Muted : missing ? (creating ? OrbMode.Searching : OrbMode.Ready) : state == LinkState.Connected ? OrbMode.Ready : OrbMode.Searching);
+            orb.Show(live ? OrbMode.Live : muted && !missing && !busy ? OrbMode.Muted : missing ? (creating ? OrbMode.Searching : OrbMode.Ready) : state == LinkState.Connected ? OrbMode.Ready : OrbMode.Searching);
             if (live != onAir) { onAir = live; Paint(live ? Theme.Coral : Theme.Mist); }
 
             IPAddress last = link.LastPhone;
@@ -270,13 +274,21 @@ namespace Alo
             if (message == Shortcut.Message && (int)w == MuteHotkey)
             {
                 handled = true;
-                if (mic.Target != null && link.MicOn)
+                if (mic.Target != null && !mic.Blocked && link.MicOn)
                 {
                     SetMute(!link.Muted);
                     Tone.Play(link.Muted);
                 }
             }
             return IntPtr.Zero;
+        }
+
+        /// <summary>O que o celular precisa saber deste PC (vai no HELLO): 0 pronto, 1 falta criar o microfone, 2 ocupado, 3 não vai ouvir.</summary>
+        byte PcStatus(bool missing, bool busy)
+        {
+            if (!missing) return (byte)(busy ? 2 : 0);
+            bool stuck = !creating && (unsupported || lastSetup == SetupResult.Unsupported || lastSetup == SetupResult.Restart);
+            return (byte)(stuck ? 3 : 1);                   // 3: não há "Criar microfone" para clicar (reiniciar, ou este PC não aceita)
         }
 
         void MissingMic(out string head, out string detail)
@@ -305,7 +317,7 @@ namespace Alo
             else if (lastSetup == SetupResult.Failed)
             {
                 head = "Microfone não criado";
-                detail = "Feche jogos e chamadas e tente de novo.";
+                detail = "Feche jogos e chamadas e tente de novo. Se continuar, reinicie o PC.";
             }
             else if (outdated)
             {

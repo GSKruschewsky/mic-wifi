@@ -120,7 +120,7 @@ repositório: guarde a sua, porque sem ela uma versão nova só instala depois d
 um APK compilado por você não atualiza o APK deste repositório.
 
 Para lançar uma versão, publique os dois arquivos com estes mesmos nomes; o site e os links acima passam a baixar os novos:
-`gh release create v1.3 pronto/Alo.exe pronto/Alo.apk`
+`gh release create vX.Y.Z pronto/Alo.exe pronto/Alo.apk`
 
 ## Pastas
 

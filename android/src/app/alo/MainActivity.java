@@ -107,8 +107,16 @@ public final class MainActivity extends Activity implements ServiceConnection {
         boolean on = service != null && service.isOn(), connected = state == Link.State.CONNECTED;
         boolean asking = state == Link.State.ASKING, blocked = denied && connected && !on;
         boolean waiting = connected && !on && !blocked; // só falta a pessoa ligar o microfone
+        // O PC avisa quando não consegue ouvir (falta criar o microfone lá, por exemplo): as duas telas dizem o mesmo.
+        int pc = connected ? link.pcStatus() : 0;
+        boolean deaf = pc != 0;
 
         if (asking) text(getString(R.string.ask, computer), getString(R.string.ask_detail));
+        // Com o microfone desligado, o que falta no próprio celular (permissão, microfone que não ligou) vem primeiro.
+        else if (deaf && (on || !(blocked || service.hasFailed())))
+            text(getString(pc == 1 ? R.string.pc_missing : R.string.pc_busy),
+                // "a voz começa sozinha" só quando é verdade: ligado, sem mudo, e o PC ainda pode ficar pronto
+                getString(on && !service.isMuted() && pc <= 2 ? R.string.pc_detail_on : R.string.pc_detail, computer));
         else if (connected && service.isMuted()) text(getString(R.string.muted), getString(R.string.muted_detail, computer));
         else if (on && service.isMuted()) text(getString(R.string.reconnecting), getString(R.string.muted_reconnecting));
         else if (on && connected) text(getString(R.string.live), getString(R.string.live_detail, computer));
@@ -126,11 +134,15 @@ public final class MainActivity extends Activity implements ServiceConnection {
             : !connected && !asking && ip != null ? getString(R.string.my_ip, ip) : "");
 
         boolean muted = on && service.isMuted();
-        orb.show(muted ? OrbView.Mode.MUTED : on ? OrbView.Mode.LIVE : connected ? OrbView.Mode.READY : OrbView.Mode.SEARCHING);
+        // Laranja só quando o PC também está: conectado, ouvindo e sem mudo.
+        boolean heard = on && connected && !deaf;
+        // Ligado mas fora do ar, o microfone continua tocável (para desligar): por isso READY, e não SEARCHING.
+        orb.show(muted && !deaf ? OrbView.Mode.MUTED : heard ? OrbView.Mode.LIVE
+            : on || connected ? OrbView.Mode.READY : OrbView.Mode.SEARCHING);
         orb.setContentDescription(getString(on ? R.string.turn_off : R.string.turn_on));
-        paint(on && !muted ? OrbView.CORAL : OrbView.MIST);
+        paint(heard && !muted ? OrbView.CORAL : OrbView.MIST);
 
-        boolean canMute = on && !asking; // ocupa a linha dos outros dois botões
+        boolean canMute = on && !asking && !deaf; // ocupa a linha dos outros dois botões
         if (canMute != (mute.getVisibility() == View.VISIBLE) || muted != unmutes) muteDrawn = SystemClock.uptimeMillis();
         unmutes = muted;
         mute.setVisibility(canMute ? View.VISIBLE : View.GONE);

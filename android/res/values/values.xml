@@ -34,6 +34,10 @@
     <string name="muted">Mudo</string>
     <string name="muted_detail">%1$s não está ouvindo você.</string>
     <string name="muted_reconnecting">Você vai continuar no mudo quando o PC responder.</string>
+    <string name="pc_missing">Falta criar o microfone no PC</string>
+    <string name="pc_busy">O PC não está ouvindo</string>
+    <string name="pc_detail">Veja a janela do Alô em %1$s.</string>
+    <string name="pc_detail_on">Veja a janela do Alô em %1$s. A voz começa sozinha depois.</string>
     <string name="denied">Microfone sem permissão</string>
     <string name="denied_detail">Permita o microfone nas configurações do Alô.</string>
     <string name="open_settings">Abrir configurações</string>

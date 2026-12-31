@@ -38,5 +38,8 @@ public final class CelularMudo {
         Thread.sleep(200);
     }
 
-    private static void print(Link link) { System.out.println(link.isMuted() ? "mudo" : "falando"); }
+    /** Com o PC sem conseguir ouvir, a linha ganha " pc1" (falta o microfone) ou " pc2" (microfone ocupado). */
+    private static void print(Link link) {
+        System.out.println((link.isMuted() ? "mudo" : "falando") + (link.pcStatus() != 0 ? " pc" + link.pcStatus() : ""));
+    }
 }

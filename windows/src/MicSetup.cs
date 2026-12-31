@@ -38,7 +38,7 @@ namespace Alo
         const string Repaired = "Reparo";                       // o Alô já tirou uma vez um cabo que não ligava
 
         /// <summary>Só para os testes da janela: faz de conta que o microfone é este.</summary>
-        internal static Mic Forced;
+        internal static Mic Forced = null;
 
         internal static string Folder { get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "Alo"); } }
         static string Uninstaller { get { return Path.Combine(Folder, "Alo.exe"); } }
