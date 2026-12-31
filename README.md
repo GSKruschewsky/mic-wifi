@@ -3,7 +3,7 @@
 App para Android e Windows que faz do celular um microfone de verdade no computador: Discord, jogos e chamadas
 enxergam o **Microfone Alô** como qualquer outro. Sem cabo e sem cadastro.
 
-![O Alô no Windows: criar o microfone, no ar e mudo](imagens/janelas.png)
+![O Alô no Windows: criar o microfone, no ar e os ajustes](imagens/janelas.png)
 
 **Baixar:** [no site](https://alomic.app), com o passo a passo, ou direto: [Alo.exe](https://github.com/GSKruschewsky/mic-wifi/releases/latest/download/Alo.exe) para Windows, [Alo.apk](https://github.com/GSKruschewsky/mic-wifi/releases/latest/download/Alo.apk) para Android
 
@@ -43,6 +43,17 @@ Nada sai na caixa de som do PC: a voz vai só para o programa que estiver usando
 por qualquer um. Na janela do PC, **Criar atalho de teclado** escolhe um atalho que funciona até com o jogo aberto;
 um som curto avisa que mudou. No mudo, nenhuma voz sai do celular.
 
+**Ajustes:** o botão de engrenagem, no PC, e o de ajustes, no celular, abrem o **volume** (de 100% a 500%, para quando a
+voz chega baixa) e a **redução de ruído**. Quem faz os dois é o celular, antes de mandar a voz; as duas telas mudam juntas e
+o celular guarda o que você escolheu. O volume não atrasa a voz, e um limitador não deixa o som estourar. A redução de
+ruído usa o redutor do próprio celular, o mesmo das ligações, e pode mudar um pouco o som da voz.
+
+**Fechar a janela:** no PC, fechar a janela deixa o Alô aberto nos ícones perto do relógio, e a voz continua. Se o ícone
+não aparecer, clique na setinha **^** ao lado deles: o Windows costuma guardar os ícones novos ali. Para sair de vez,
+clique nele com o botão direito e escolha **Sair**. Nos ajustes do PC dá para desligar isso e para ligar
+**Abrir com o Windows**, que abre o Alô sozinho, sem mostrar a janela. Nesse caso, deixe o `Alo.exe` numa pasta fixa: se
+ele mudar de lugar, abra o Alô uma vez para o Windows saber onde ele está.
+
 ## Se não funcionar
 
 - **Não conecta:** os dois precisam estar na mesma rede. Rede de visitantes costuma bloquear a conversa entre aparelhos.
@@ -60,8 +71,8 @@ um som curto avisa que mudou. No mudo, nenhuma voz sai do celular.
 ## Desfazer
 
 Configurações > Aplicativos > Aplicativos instalados (ou "Aplicativos e recursos", no Windows 10 e no Windows 11 mais antigo) > **Alô** >
-Desinstalar. O Microfone Alô e o VB-CABLE que o Alô instalou saem juntos. O Windows termina a remoção quando o computador
-reiniciar: reinicie antes de instalar o Alô de novo.
+Desinstalar. O Microfone Alô e o VB-CABLE que o Alô instalou saem juntos, e o Alô deixa de abrir com o Windows. O Windows
+termina a remoção quando o computador reiniciar: reinicie antes de instalar o Alô de novo.
 Se o VB-CABLE já estava no PC antes do Alô, ele fica como estava.
 
 Se o cabo só sair ao reiniciar, o Windows continua guardando uma cópia do driver dele, desligada e sem uso.

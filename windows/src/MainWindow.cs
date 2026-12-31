@@ -1,10 +1,12 @@
 using System;
+using System.ComponentModel;
 using System.IO;
 using System.Net;
 using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Threading;
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Interop;
@@ -19,20 +21,34 @@ namespace Alo
 {
     sealed class MainWindow : Window
     {
-        readonly Settings settings = Settings.Load();
+        readonly Settings settings;
         readonly JitterBuffer buffer = new JitterBuffer();
         readonly MicOut mic;
         readonly Link link;
         readonly OrbView orb;
+        readonly Tray tray;
         readonly SolidColorBrush background = new SolidColorBrush(Theme.Mist);
         readonly DispatcherTimer timer;
 
         readonly TextBlock title, subtitle;
         readonly Button retry, create, addressLink, mute, shortcutLink;
-        readonly FrameworkElement addressRow, mutePanel, createPanel;
+        readonly FrameworkElement addressRow, mutePanel;
         readonly TextBox addressBox;
 
+        // Página de ajustes, que entra no lugar da tela de sempre
+        readonly FrameworkElement mainPage, settingsPage;
+        readonly TextBlock brand, volumeText, adjustHint;
+        readonly Button gear;
+        readonly Slider volume;
+        readonly CheckBox noise, startup, keepOpen;
+        bool adjusting;                 // a página de ajustes está aberta
+        bool showing;                   // é o Refresh pondo o volume na tela, não a pessoa mexendo
+
         bool onAir, typing, shownMuted;
+        bool quitting;                  // fechar a janela é fechar o app, mesmo com o ícone perto do relógio
+        long quietSince;                // aberto junto com o Windows, sem aparecer: desde quando; 0 = não, ou o começo já passou
+        int quietStep;
+        bool asked;                     // a pessoa já pediu a janela (pelo ícone, ou abrindo o Alô de novo)
         long searchingSince = Clock.Ms;
 
         // O microfone no Windows: existe, falta criar, está sendo criado ou não deu.
@@ -47,8 +63,9 @@ namespace Alo
         bool choosing, taken;           // esperando a pessoa apertar as teclas; outro programa já usa este atalho
         string shortcutHint;
 
-        public MainWindow()
+        public MainWindow(Settings settings)
         {
+            this.settings = settings;
             Title = "Alô";
             Width = 360;
             Height = 486;
@@ -74,22 +91,32 @@ namespace Alo
             subtitle = Find<TextBlock>(ui, "Subtitle");
             retry = Find<Button>(ui, "RetryButton");
             create = Find<Button>(ui, "CreateButton");
-            createPanel = Find<FrameworkElement>(ui, "CreatePanel");
             addressLink = Find<Button>(ui, "AddressLink");
             addressRow = Find<FrameworkElement>(ui, "AddressRow");
             addressBox = Find<TextBox>(ui, "AddressBox");
             mutePanel = Find<FrameworkElement>(ui, "MutePanel");
             mute = Find<Button>(ui, "MuteButton");
             shortcutLink = Find<Button>(ui, "ShortcutLink");
+            mainPage = Find<FrameworkElement>(ui, "MainPage");
+            settingsPage = Find<FrameworkElement>(ui, "SettingsPage");
+            brand = Find<TextBlock>(ui, "Brand");
+            gear = Find<Button>(ui, "Gear");
+            volume = Find<Slider>(ui, "VolumeSlider");
+            volumeText = Find<TextBlock>(ui, "VolumeText");
+            noise = Find<CheckBox>(ui, "NoiseSwitch");
+            adjustHint = Find<TextBlock>(ui, "AdjustHint");
+            startup = Find<CheckBox>(ui, "StartupSwitch");
+            keepOpen = Find<CheckBox>(ui, "TraySwitch");
+            Find<TextBlock>(ui, "VersionText").Text = "Alô " + Assembly.GetExecutingAssembly().GetName().Version.ToString(3);
 
             orb = new OrbView(() => buffer.Level);
             Find<Border>(ui, "OrbPlace").Child = orb;
 
+            gear.Click += delegate { ShowSettings(!adjusting); };
             Find<Button>(ui, "Minimize").Click += delegate { WindowState = WindowState.Minimized; };
             Find<Button>(ui, "Close").Click += delegate { Close(); };
             retry.Click += delegate { link.Retry(); Refresh(); };
             create.Click += delegate { CreateMic(); };
-            Find<Button>(ui, "CableLink").Click += delegate { OpenCableSite(); };
             addressLink.Click += delegate { typing = true; Refresh(); addressBox.Focus(); };
             Find<Button>(ui, "AddressButton").Click += delegate { ConnectToTyped(); };
             mute.Click += delegate { SetMute(!shownMuted); };   // faz o que está escrito no botão
@@ -97,6 +124,35 @@ namespace Alo
             PreviewKeyDown += OnShortcutKey;
             Deactivated += delegate { ChooseShortcut(false); };
             addressBox.KeyDown += delegate(object s, KeyEventArgs e) { if (e.Key == Key.Enter) ConnectToTyped(); };
+
+            // Ajustes. Volume e redução de ruído são pedidos ao celular, e o Refresh mostra o que ficou valendo.
+            volume.ValueChanged += delegate { if (!showing) { link.Volume = (int)Math.Round(volume.Value); Refresh(); } };
+            noise.Click += delegate { link.Noise = noise.IsChecked == true; Refresh(); };
+            startup.Click += delegate
+            {
+                Startup.Set(startup.IsChecked == true);
+                startup.IsChecked = Startup.On;
+                // Quem liga isto à mão quer o Alô abrindo com o Windows, mesmo sem o microfone criado: a anotação de
+                // "já esteve instalado" passa a dizer só o que vale agora (ver App.Main).
+                if (Startup.On && settings.Installed != (MicSetup.Installed == true))
+                {
+                    settings.Installed = !settings.Installed;
+                    settings.Save();
+                }
+            };
+            keepOpen.IsChecked = settings.Tray;
+            keepOpen.Click += delegate
+            {
+                settings.Tray = keepOpen.IsChecked == true;
+                settings.Save();
+                tray.On = settings.Tray;
+            };
+            KeyDown += delegate(object s, KeyEventArgs e)
+            {
+                if (!adjusting || e.Key != Key.Escape) return;
+                e.Handled = true;
+                ShowSettings(false);
+            };
 
             mic = new MicOut(buffer);
             mic.Target = MicSetup.Find();
@@ -107,11 +163,111 @@ namespace Alo
             nextCheck = Clock.Ms + 5000;
             link = new Link(settings.Id, Environment.MachineName, settings.LastPhone, buffer.Push, PcStatus(mic.Target == null, false));
             link.Connected = buffer.Reset;
+            // Os cliques no ícone chegam por dentro do Windows Forms; o que eles pedem roda depois, na vez da janela.
+            tray = new Tray(() => Dispatcher.BeginInvoke(new Action(ShowUp)), () => Dispatcher.BeginInvoke(new Action(Quit)));
+            tray.On = settings.Tray;
 
             timer = new DispatcherTimer(TimeSpan.FromMilliseconds(100), DispatcherPriority.Normal, delegate { Refresh(); }, Dispatcher);
-            StateChanged += delegate { orb.Paused = WindowState == WindowState.Minimized; };
+            StateChanged += delegate { if (WindowState != WindowState.Minimized) asked = true; PauseOrb(); };      // tirar do minimizado também é pedir a janela
+            IsVisibleChanged += delegate { PauseOrb(); };
             Closed += delegate { Shutdown(); };
+            PauseOrb();
             Refresh();
+        }
+
+        /// <summary>
+        /// A primeira aparição. Aberto junto com o Windows, o Alô não se põe na frente de ninguém: fica só no ícone perto do
+        /// relógio ou, sem o ícone, minimizado. A não ser que falte o microfone: aí a pessoa tem o que fazer na janela.
+        /// </summary>
+        public void Start(bool quiet)
+        {
+            if (!quiet) { Show(); return; }
+            if (settings.Tray) new WindowInteropHelper(this).EnsureHandle();        // sem aparecer, mas já existe: o atalho do mudo precisa dela
+            else
+            {
+                ShowActivated = false;
+                WindowState = WindowState.Minimized;
+                Show();
+            }
+            quietSince = Clock.Ms;
+        }
+
+        /// <summary>
+        /// Os primeiros segundos de quem abriu junto com o Windows, quando ele ainda está ocupado abrindo tudo. O ícone é
+        /// posto de novo duas vezes, porque nessa hora o Windows às vezes recusa o ícone sem avisar. E só depois de um
+        /// tempo, com o som do Windows já no ar, dá para dizer que o microfone falta mesmo: aí a janela aparece.
+        /// </summary>
+        void SettleIn(bool missing)
+        {
+            if (quietSince == 0) return;
+            long age = Clock.Ms - quietSince;
+            if (quietStep == 0 && age > 10000) { quietStep = 1; tray.Renew(); }
+            if (quietStep == 1 && age > 20000)
+            {
+                quietStep = 2;
+                // Sem tomar a frente de quem já está usando o PC. E quem já abriu a janela nesse meio tempo já viu o
+                // que falta: ela não volta sozinha depois de guardada.
+                if (missing && !creating && !asked) { ShowActivated = false; Appear(); }
+            }
+            if (quietStep == 2 && age > 45000) { quietSince = 0; tray.Renew(); }
+        }
+
+        /// <summary>Traz a janela para a frente, de onde estiver: guardada perto do relógio, minimizada ou atrás de outra.</summary>
+        public void ShowUp()
+        {
+            if (source == null || source.IsDisposed) return;        // já fechou: o pedido chegou tarde
+            asked = true;
+            ShowActivated = true;
+            Appear();
+            Activate();
+        }
+
+        void Appear()
+        {
+            Show();
+            if (WindowState == WindowState.Minimized) WindowState = WindowState.Normal;
+        }
+
+        /// <summary>O app vai fechar de qualquer jeito (o Windows está saindo, ou deu erro): a janela não se guarda mais perto do relógio.</summary>
+        public void Leave() { quitting = true; }
+
+        /// <summary>Fecha de vez, mesmo com o ícone perto do relógio: o Sair do menu dele, ou a desinstalação.</summary>
+        public void Quit()
+        {
+            quitting = true;
+            Close();
+        }
+
+        protected override void OnClosing(CancelEventArgs e)
+        {
+            base.OnClosing(e);
+            if (quitting || !settings.Tray) return;
+            // Com o ícone perto do relógio, fechar só guarda a janela: a voz e o atalho do mudo continuam.
+            e.Cancel = true;
+            Hide();
+            ShowSettings(false);                // quem abrir de novo encontra a tela de sempre
+            if (settings.TrayHint) return;
+            tray.Hint();
+            settings.TrayHint = true;
+            settings.Save();
+        }
+
+        /// <summary>A bola só se mexe quando dá para ver: guardada, minimizada ou atrás dos ajustes, ela não gasta processador.</summary>
+        void PauseOrb() { orb.Paused = !IsVisible || WindowState == WindowState.Minimized || adjusting; }
+
+        /// <summary>Troca o que fica embaixo da barra de cima: a tela de sempre ou os ajustes. A de sempre continua em dia por baixo.</summary>
+        void ShowSettings(bool on)
+        {
+            if (adjusting == on) return;
+            if (on) ChooseShortcut(false);
+            adjusting = on;
+            Show(mainPage, !on);
+            Show(settingsPage, on);
+            brand.Text = on ? "Ajustes" : "Alô";
+            gear.Content = on ? "\uE72B" : "\uE713";            // a engrenagem vira a seta de voltar
+            AutomationProperties.SetName(gear, on ? "Voltar" : "Ajustes");
+            if (on) startup.IsChecked = Startup.On;             // pode ter mudado por fora, no Gerenciador de Tarefas
+            PauseOrb();
         }
 
         void Refresh()
@@ -187,7 +343,7 @@ namespace Alo
 
             bool stuck = !missing && state == LinkState.Searching && Clock.Ms - searchingSince > 8000;
             Show(retry, !missing && state == LinkState.Refused);
-            Show(createPanel, missing && !creating && !unsupported && lastSetup != SetupResult.Restart);
+            Show(create, missing && !creating && !unsupported && lastSetup != SetupResult.Restart);
             create.Content = outdated ? "Atualizar microfone" : "Criar microfone";
             Show(addressLink, stuck && !typing);
             Show(addressRow, !missing && state == LinkState.Searching && typing);
@@ -204,6 +360,20 @@ namespace Alo
 
             orb.Show(live ? OrbMode.Live : muted && !missing && !busy ? OrbMode.Muted : missing ? (creating ? OrbMode.Searching : OrbMode.Ready) : state == LinkState.Connected ? OrbMode.Ready : OrbMode.Searching);
             if (live != onAir) { onAir = live; Paint(live ? Theme.Coral : Theme.Mist); }
+            tray.Text = "Alô: " + head;
+            SettleIn(missing);
+
+            // Os ajustes mostram o que o celular diz. Sem celular, ou com um Alô antigo nele, ficam só à mostra.
+            bool can = link.CanAdjust;
+            showing = true;
+            if (!volume.IsMouseCaptureWithin) volume.Value = link.Volume;       // não briga com quem está arrastando
+            showing = false;
+            noise.IsChecked = link.Noise;
+            volume.IsEnabled = noise.IsEnabled = can;
+            Set(volumeText, (int)Math.Round(volume.Value) * 10 + "%");
+            Set(adjustHint, can ? "Quem faz os dois é o celular, antes de mandar a voz."
+                : state == LinkState.Connected ? "Atualize o Alô do celular para usar estes ajustes."
+                : "Conecte o celular para mexer nestes ajustes.");
 
             IPAddress last = link.LastPhone;
             if (state == LinkState.Connected && last != null && !last.Equals(settings.LastPhone))
@@ -280,6 +450,10 @@ namespace Alo
                     Tone.Play(link.Muted);
                 }
             }
+            // Um Alô antigo (até a 1.3.1), aberto com este guardado perto do relógio, manda o Windows mostrar esta janela por
+            // fora. Sem o app saber, ela apareceria preta e sem responder: quem mostra de verdade é o ShowUp.
+            else if (message == 0x0018 && w != IntPtr.Zero && l == IntPtr.Zero && Visibility != Visibility.Visible)
+                Dispatcher.BeginInvoke(new Action(ShowUp));
             return IntPtr.Zero;
         }
 
@@ -389,13 +563,6 @@ namespace Alo
             });
         }
 
-        /// <summary>A VB-Audio pede que quem distribui o VB-CABLE diga de onde ele vem e que ele vive de doações.</summary>
-        static void OpenCableSite()
-        {
-            try { System.Diagnostics.Process.Start("https://www.vb-cable.com").Dispose(); }
-            catch (Exception) { }                               // sem navegador, o endereço continua escrito no botão
-        }
-
         void Paint(Color color)
         {
             if (SystemParameters.ClientAreaAnimation)
@@ -425,6 +592,7 @@ namespace Alo
         {
             timer.Stop();
             choosing = false;
+            tray.Dispose();
             link.Dispose();
             mic.Dispose();
         }
@@ -432,11 +600,12 @@ namespace Alo
         protected override void OnSourceInitialized(EventArgs e)
         {
             base.OnSourceInitialized(e);
-            source = (HwndSource)PresentationSource.FromVisual(this);
+            // Pela janela do Windows, e não pelo desenho: aberto junto com o Windows, o Alô cria a janela sem mostrar nada.
+            source = HwndSource.FromHwnd(new WindowInteropHelper(this).Handle);
             source.AddHook(OnMessage);
             UseShortcut();
             int round = 2;                                   // cantos arredondados do Windows 11
-            try { DwmSetWindowAttribute(new WindowInteropHelper(this).Handle, 33, ref round, 4); }
+            try { DwmSetWindowAttribute(source.Handle, 33, ref round, 4); }
             catch (DllNotFoundException) { }
         }
 

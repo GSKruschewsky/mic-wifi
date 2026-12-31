@@ -4,6 +4,7 @@ import android.Manifest;
 import android.animation.ArgbEvaluator;
 import android.animation.ValueAnimator;
 import android.app.Activity;
+import android.app.Dialog;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
@@ -26,8 +27,12 @@ import android.view.View;
 import android.view.Window;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
+import android.view.WindowManager;
 import android.widget.Button;
+import android.widget.ImageButton;
 import android.widget.LinearLayout;
+import android.widget.SeekBar;
+import android.widget.Switch;
 import android.widget.TextView;
 
 /** A única tela do app. */
@@ -45,6 +50,11 @@ public final class MainActivity extends Activity implements ServiceConnection {
     private ValueAnimator painting;
     private int painted = OrbView.MIST;
     private boolean denied;
+    private Dialog panel; // os ajustes do microfone; só é montado no primeiro toque
+    private SeekBar volume;
+    private TextView volumeNow;
+    private Switch noise;
+    private boolean sliding; // com o dedo no volume, quem manda na barra é a pessoa, não o PC
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
@@ -65,6 +75,11 @@ public final class MainActivity extends Activity implements ServiceConnection {
         if (service != null) service.setListener(null);
         service = null;
         unbindService(this);
+    }
+
+    @Override protected void onDestroy() {
+        if (panel != null) panel.dismiss(); // a janela do painel não pode sobrar depois da tela
+        super.onDestroy();
     }
 
     @Override public void onServiceConnected(ComponentName name, IBinder binder) {
@@ -148,6 +163,15 @@ public final class MainActivity extends Activity implements ServiceConnection {
         mute.setVisibility(canMute ? View.VISIBLE : View.GONE);
         mute.setText(muted ? R.string.unmute : R.string.mute);
         if (canMute) { yes.setVisibility(View.GONE); no.setVisibility(View.GONE); }
+
+        // O painel aberto acompanha o que a pessoa muda no PC
+        if (panel != null && link != null) {
+            String percent = getString(R.string.percent, link.volume() * 10);
+            if (!percent.contentEquals(volumeNow.getText())) volumeNow.setText(percent);
+            if (Build.VERSION.SDK_INT >= 30) volume.setStateDescription(percent); // senão o leitor de tela diz "50%" para 300%
+            if (!sliding) volume.setProgress(link.volume() - Link.VOLUME_MIN);
+            noise.setChecked(link.noise());
+        }
     }
 
     private void text(String head, String more) {
@@ -216,7 +240,27 @@ public final class MainActivity extends Activity implements ServiceConnection {
         TextView brand = label(22, true);
         brand.setText(R.string.app_name);
         brand.setGravity(Gravity.START);
-        root.addView(brand, row());
+        ImageButton adjust = new ImageButton(this);
+        adjust.setImageResource(R.drawable.ic_ajustes);
+        adjust.setContentDescription(getString(R.string.adjustments));
+        GradientDrawable round = new GradientDrawable();
+        round.setShape(GradientDrawable.OVAL);
+        round.setColor(0xFFFFFFFF);
+        adjust.setBackground(new RippleDrawable(ColorStateList.valueOf(0x2210282D), null, round));
+        adjust.setPadding(0, 0, 0, 0);
+        adjust.setOnClickListener(v -> openPanel());
+        LinearLayout top = new LinearLayout(this);
+        top.setGravity(Gravity.CENTER_VERTICAL);
+        top.addView(brand, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
+        top.addView(adjust, new LinearLayout.LayoutParams(dp(48), dp(48)));
+        // O botão é maior que o desenho dele (48dp para o dedo, 24dp para o olho). As margens negativas deixam a marca
+        // onde sempre esteve e o desenho alinhado com a borda dos botões de baixo.
+        LinearLayout.LayoutParams first = row();
+        first.topMargin = -dp(9);
+        first.setMarginEnd(-dp(12));
+        first.gravity = Gravity.START; // centralizada, uma linha mais larga que a tela escaparia pelos dois lados
+        root.setClipToPadding(false);
+        root.addView(top, first);
 
         orb = new OrbView(this, () -> service == null ? 0 : service.level());
         orb.setOnClickListener(v -> tapMic());
@@ -258,6 +302,93 @@ public final class MainActivity extends Activity implements ServiceConnection {
         LinearLayout.LayoutParams last = row();
         last.topMargin = dp(12);
         root.addView(note, last);
+    }
+
+    private void openPanel() {
+        if (service == null) return;
+        if (panel == null) buildPanel();
+        render(); // os valores de agora, antes de o painel aparecer
+        panel.show();
+    }
+
+    /** Os ajustes do microfone, num painel que sobe do pé da tela e fecha com um toque fora ou com o Voltar. */
+    private void buildPanel() {
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(dp(24), dp(24), dp(24), dp(24));
+
+        TextView head = line(20, R.string.adjustments_title);
+        head.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        box.addView(head, row());
+
+        LinearLayout numbers = new LinearLayout(this);
+        numbers.addView(line(16, R.string.volume), new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
+        volumeNow = label(16, false);
+        numbers.addView(volumeNow);
+        LinearLayout.LayoutParams space = row();
+        space.topMargin = dp(20);
+        box.addView(numbers, space);
+
+        volume = new SeekBar(this);
+        volume.setMax(Link.VOLUME_MAX - Link.VOLUME_MIN);
+        volume.setContentDescription(getString(R.string.volume));
+        volume.setPadding(dp(10), dp(12), dp(10), dp(12)); // a barra quase da largura do texto, e 48dp de altura para o dedo
+        volume.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            @Override public void onProgressChanged(SeekBar bar, int progress, boolean fromUser) {
+                // Vale enquanto arrasta, não só ao soltar: a pessoa ouve o volume mudar
+                if (fromUser && service != null) service.setVolume(Link.VOLUME_MIN + progress);
+            }
+
+            @Override public void onStartTrackingTouch(SeekBar bar) { sliding = true; }
+
+            @Override public void onStopTrackingTouch(SeekBar bar) {
+                sliding = false;
+                render(); // se o PC mexeu no volume enquanto o dedo estava na barra, ela vai para o valor que vale
+            }
+        });
+        box.addView(volume, row());
+
+        noise = new Switch(this);
+        noise.setText(R.string.noise);
+        noise.setTextSize(16);
+        noise.setTextColor(OrbView.INK);
+        noise.setMinHeight(dp(48));
+        noise.setGravity(Gravity.CENTER_VERTICAL);
+        noise.setOnCheckedChangeListener((v, on) -> {
+            // Também é chamado quando é o render que acerta a chave; aí o valor já é o que vale e nada é pedido
+            if (service != null && on != service.link().noise()) service.setNoise(on);
+        });
+        box.addView(noise, row());
+        box.addView(line(14, R.string.noise_detail), row());
+
+        space = row();
+        space.topMargin = dp(20);
+        box.addView(line(14, R.string.adjustments_note), space);
+
+        GradientDrawable sheet = new GradientDrawable();
+        sheet.setColor(0xFFFFFFFF);
+        sheet.setCornerRadii(new float[] {dp(24), dp(24), dp(24), dp(24), 0, 0, 0, 0});
+        panel = new Dialog(this);
+        panel.requestWindowFeature(Window.FEATURE_NO_TITLE);
+        panel.setContentView(box);
+        panel.setCanceledOnTouchOutside(true);
+        // Uma janela solta como esta o Android já põe acima da barra de navegação
+        Window w = panel.getWindow();
+        if (Build.VERSION.SDK_INT >= 29) w.getDecorView().setForceDarkAllowed(false); // claro como a tela de trás, em qualquer aparelho
+        w.setBackgroundDrawable(sheet);
+        w.setGravity(Gravity.BOTTOM);
+        w.setLayout(WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.WRAP_CONTENT);
+        w.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
+        w.setDimAmount(0.4f);
+        w.setWindowAnimations(android.R.style.Animation_InputMethod); // sobe do pé da tela, como o teclado
+    }
+
+    /** Um texto do painel de ajustes, que é todo alinhado à esquerda. */
+    private TextView line(int sp, int text) {
+        TextView t = label(sp, false);
+        t.setGravity(Gravity.START);
+        t.setText(text);
+        return t;
     }
 
     private TextView label(int sp, boolean strong) {

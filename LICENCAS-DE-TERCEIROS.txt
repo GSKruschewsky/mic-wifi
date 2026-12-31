@@ -16,7 +16,7 @@ O VB-CABLE é um donationware: dá para usar de graça, a VB-Audio espera uma do
 A permissão para o Alô levar o pacote e instalá-lo sem janela está na página de licença acima, na parte
 "VB-CABLE Distribution with another product": o pacote pode ir junto com outro aplicativo, sem alteração, e
 dentro do instalador dele, desde que o usuário saiba que o VB-CABLE é da VB-Audio, de onde ele vem e que é um
-donationware; é o que este aviso, o site e a janela do Alô dizem. O readme.txt de dentro do pacote, de 2024,
+donationware; é o que este aviso, o LEIA-ME e o site do Alô (alomic.app) dizem. O readme.txt de dentro do pacote, de 2024,
 pede o acordo do autor para isso; a página de licença, mais nova, é onde a VB-Audio dá esse acordo.
 
 O Alô não é da VB-Audio nem tem ligação com ela. Dúvidas sobre o VB-CABLE: www.vb-audio.com.
