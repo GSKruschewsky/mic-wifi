@@ -38,6 +38,7 @@ namespace Alo
         string phoneName = "";
         IPAddress lastPhone;       // último que funcionou: é tentado direto, sem esperar a busca
         bool micOn, retry;
+        byte status;               // o que o PC conta de si no HELLO: 0 pronto para ouvir; a lista está em PROTOCOLO.md
         bool phoneMuted, phoneKnowsMute;   // o que o celular disse por último; um Alô antigo não conhece o mudo
         bool? wantMute;                    // pedido daqui que o celular ainda não confirmou
         byte muteOrder;                    // número do último pedido: sempre cresce, e o celular ignora os que chegam atrasados
@@ -47,9 +48,10 @@ namespace Alo
         /// <summary>Chamado (em outra thread) sempre que uma conexão nova começa.</summary>
         public Action Connected;
 
-        public Link(byte[] id, string computerName, IPAddress lastPhone, Action<uint, byte[], int> onAudio)
+        public Link(byte[] id, string computerName, IPAddress lastPhone, Action<uint, byte[], int> onAudio, byte status = 0)
         {
             this.id = id;
+            this.status = status;
             this.onAudio = onAudio;
             this.lastPhone = lastPhone;
             name = Utf8(computerName, 64);
@@ -107,6 +109,33 @@ namespace Alo
 
         /// <summary>O microfone do celular está ligado, com ou sem mudo.</summary>
         public bool MicOn { get { lock (gate) return state == LinkState.Connected && micOn; } }
+
+        /// <summary>
+        /// O que o PC conta de si ao celular, no fim do HELLO: 0 pronto para ouvir, 1 falta criar o microfone do Windows,
+        /// 2 outro programa segura o microfone, 3 não vai ouvir por outro motivo. Fora do 0 o celular não diz "No ar"
+        /// nem manda a voz: as duas telas mostram a mesma coisa. Mudou, o celular fica sabendo na hora.
+        /// </summary>
+        public byte Status
+        {
+            get { lock (gate) return status; }
+            set
+            {
+                IPEndPoint to;
+                byte[] hello;
+                lock (gate)
+                {
+                    if (status == value) return;
+                    status = value;
+                    // a voz já vem: a janela não pisca "falta ligar" até lá
+                    if (value == 0 && state == LinkState.Connected && micOn) lastAudio = Clock.Ms;
+                    if (phone == null || closed) return;
+                    lastHello = 0;                          // o relógio repete em até 0,25 s, caso este se perca
+                    to = phone;
+                    hello = HelloPacket(retry);
+                }
+                Send(to, hello);                            // sai já, sem esperar a vez do próximo HELLO
+            }
+        }
 
         /// <summary>
         /// A voz está calada, a pedido daqui ou do celular. Quem guarda o estado é o celular, mas um pedido daqui
@@ -368,11 +397,12 @@ namespace Alo
 
         byte[] HelloPacket(bool again)
         {
-            byte[] p = Packet(Hello, 1 + 16 + 1 + name.Length);
+            byte[] p = Packet(Hello, 1 + 16 + 1 + name.Length + 1);
             p[5] = (byte)(again ? 1 : 0);
             Buffer.BlockCopy(id, 0, p, 6, 16);
             p[22] = (byte)name.Length;
             Buffer.BlockCopy(name, 0, p, 23, name.Length);
+            p[23 + name.Length] = status;                   // o Alô do celular até a 1.2 não lê nada depois do nome
             return p;
         }
 

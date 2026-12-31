@@ -196,14 +196,18 @@ public final class MicService extends Service implements Link.Host {
         PendingIntent off = PendingIntent.getService(this, 1,
             new Intent(this, MicService.class).setAction(OFF), PendingIntent.FLAG_IMMUTABLE);
         boolean connected = link.state() == Link.State.CONNECTED, muted = link.isMuted();
+        int pc = connected ? link.pcStatus() : 0;   // fora do 0, o PC não consegue ouvir
         // O botão pede o que está escrito nele, não "o contrário": um toque atrasado nunca abre o microfone.
         PendingIntent mute = PendingIntent.getService(this, 2,
             new Intent(this, MicService.class).setAction(muted ? UNMUTE : MUTE), PendingIntent.FLAG_IMMUTABLE);
         Notification.Builder b = new Notification.Builder(this, CHANNEL)
             .setSmallIcon(R.drawable.ic_mic)
             .setColor(getColor(R.color.coral))
-            .setContentTitle(getString(muted ? R.string.muted : R.string.live))
-            .setContentText(connected ? getString(muted ? R.string.muted_detail : R.string.live_detail, link.computer()) : getString(R.string.reconnecting))
+            .setContentTitle(getString(pc == 1 ? R.string.pc_missing : pc != 0 ? R.string.pc_busy
+                : !connected ? R.string.reconnecting : muted ? R.string.muted : R.string.live))
+            .setContentText(pc != 0 ? getString(muted || pc > 2 ? R.string.pc_detail : R.string.pc_detail_on, link.computer())
+                : connected ? getString(muted ? R.string.muted_detail : R.string.live_detail, link.computer())
+                : getString(muted ? R.string.muted_reconnecting : R.string.reconnecting_detail))
             .setContentIntent(open)
             .setOngoing(true)
             .setCategory(Notification.CATEGORY_CALL)

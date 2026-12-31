@@ -51,6 +51,7 @@ final class Link {
     private volatile boolean micOn;
     private volatile boolean muted;  // só vale com o microfone ligado
     private volatile byte muteOrder; // número do último pedido de mudo do PC, devolvido a ele como recibo
+    private volatile byte pcStatus;  // o que o PC (conectado ou perguntando) contou de si no último HELLO; 0 = pronto para ouvir
     private volatile boolean reopen;
 
     // Protegidos por "this"
@@ -145,6 +146,12 @@ final class Link {
     /** Com o microfone ligado, a pessoa calou a voz aqui ou no PC. */
     boolean isMuted() { return muted; }
 
+    /**
+     * O PC conectado consegue ouvir? 0 sim; 1 falta criar o microfone lá; outro valor, ele não está ouvindo por outro
+     * motivo (microfone ocupado, PC esperando reiniciar). Fora do 0 a tela não diz "No ar" e a voz não sai do celular.
+     */
+    synchronized int pcStatus() { return peerId == null ? 0 : pcStatus & 0xFF; }
+
     /** Pode ser chamado na thread da tela: vale na hora, e o aviso ao PC sai em outra thread. */
     void setMuted(boolean on) {
         muted = on;
@@ -159,9 +166,9 @@ final class Link {
         }, "alo-mudo").start();
     }
 
-    /** Envia 10 ms de voz. No mudo, nada sai do celular. */
+    /** Envia 10 ms de voz. No mudo, ou enquanto o PC não consegue ouvir, nada sai do celular. */
     void sendAudio(short[] pcm) {
-        if (muted) return;
+        if (muted || pcStatus != 0) return;
         int n = seq++;
         InetSocketAddress to;
         synchronized (this) { to = peer; }
@@ -221,6 +228,7 @@ final class Link {
     private void lose() {
         peerId = null;
         peer = null;
+        pcStatus = 0;
         lostAt = now();
     }
 
@@ -264,13 +272,17 @@ final class Link {
         String computer = readName(p, 22, size);
         boolean trusted = host.isTrusted(id);
         boolean changed = false;
+        // Depois do nome vem a situação do PC. Um Alô de PC até a 1.3.0 não manda: vale como pronto.
+        int at = 23 + (p[22] & 0xFF);
+        byte status = at < size ? p[at] : 0;
         byte answer;
         synchronized (this) {
             if (peerId != null && !peerId.equals(id)) {
                 answer = BUSY;
             } else if (trusted || id.equals(peerId)) {
                 answer = ACCEPTED;
-                changed = peerId == null || !computer.equals(peerName);
+                changed = peerId == null || !computer.equals(peerName) || status != pcStatus;
+                pcStatus = status;
                 peerId = id;
                 peerName = computer;
                 peer = from;
@@ -286,6 +298,7 @@ final class Link {
                     answer = ASKING;
                     changed = askId == null || !computer.equals(askName);
                     askId = id;
+                    pcStatus = status;      // já vale no toque em Conectar, antes do próximo HELLO
                     askName = computer;
                     askSeen = now();
                     askFrom = from;
